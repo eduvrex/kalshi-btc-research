@@ -15,7 +15,7 @@
     "calibration": "node src/research/calibration.js",
     "calibration:conditional": "node src/research/conditional-calibration.js",
     "monitor": "node src/research/live-dislocation-monitor.js",
-    "test": "node test/math.test.js",
+    "test": "node test/run.js",
     "report": "node src/report/data-quality.js",
     "collector:kalshi": "node src/collectors/collector-kalshi.js",
     "collector:prices": "node src/collectors/collector-prices.js"

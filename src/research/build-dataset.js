@@ -22,21 +22,16 @@
 const config = require('../lib/config');
 const log = require('../lib/log');
 const db = require('../lib/db');
-
-const SIGMA_WINDOW_S = 1800;
-const SETTLE_AVG_S = 60;
-
-function dayKey(d) {
-  return d.toISOString().slice(0, 10);
-}
+const {
+  SETTLE_AVG_S, SIGMA_WINDOW_S, tauEff, utcDayKey, utcDayStartMs,
+  buildComposite, spotAt, spotAvg, realizedSigma
+} = require('../lib/windows');
 
 // ---------- spot series for one day (with margins) ----------
 
-// Composite membership must be stable: averaging whichever venues happen to
-// have a trade that second steps the series by the cross-venue basis at every
-// membership change, inflating realized sigma and breaking the header's
-// offset-cancellation identity. Forward-fill each venue up to FF_CAP_S, and
-// emit a composite second only when EVERY venue is fresh.
+// Composite membership must be stable (see buildComposite in src/lib/windows.js):
+// forward-fill each venue up to FF_CAP_S and emit a composite second only when
+// EVERY venue is fresh.
 const FF_CAP_S = 60;
 
 async function loadSpotDay(dayStartMs, dayEndMs) {
@@ -47,77 +42,15 @@ async function loadSpotDay(dayStartMs, dayEndMs) {
     [dayStartMs / 1000 - SIGMA_WINDOW_S - 600, dayEndMs / 1000 + 600]
   );
   const perExch = new Map();
-  let minSec = Infinity;
-  let maxSec = -Infinity;
   for (const row of res.rows) {
-    const sec = Number(row.sec);
-    if (sec < minSec) minSec = sec;
-    if (sec > maxSec) maxSec = sec;
     let m = perExch.get(row.exchange);
     if (!m) {
       m = new Map();
       perExch.set(row.exchange, m);
     }
-    m.set(sec, row.close);
+    m.set(Number(row.sec), row.close);
   }
-  const composite = new Map();
-  if (perExch.size === 0) return composite;
-  const last = new Map(); // exchange -> { v, s }
-  for (let s = minSec; s <= maxSec; s++) {
-    let sum = 0;
-    let n = 0;
-    for (const [exch, m] of perExch) {
-      const v = m.get(s);
-      if (v !== undefined) last.set(exch, { v, s });
-      const l = last.get(exch);
-      if (l && s - l.s <= FF_CAP_S) {
-        sum += l.v;
-        n += 1;
-      }
-    }
-    if (n === perExch.size) composite.set(s, sum / n);
-  }
-  return composite;
-}
-
-function spotAt(composite, sec, maxLookback = 10) {
-  for (let i = 0; i <= maxLookback; i++) {
-    const v = composite.get(sec - i);
-    if (v !== undefined) return v;
-  }
-  return null;
-}
-
-function spotAvg(composite, fromSec, toSec) {
-  let sum = 0;
-  let n = 0;
-  for (let s = fromSec; s < toSec; s++) {
-    const v = composite.get(s);
-    if (v !== undefined) {
-      sum += v;
-      n += 1;
-    }
-  }
-  return n >= (toSec - fromSec) / 2 ? sum / n : null;
-}
-
-function realizedSigma(composite, endSec, windowS) {
-  let sumSq = 0;
-  let n = 0;
-  let prev = null;
-  for (let s = endSec - windowS; s <= endSec; s++) {
-    const v = composite.get(s);
-    if (v === undefined) continue;
-    if (prev !== null) {
-      const r = Math.log(v / prev.v);
-      const dt = s - prev.s;
-      sumSq += (r * r) / dt;
-      n += 1;
-    }
-    prev = { v, s };
-  }
-  if (n < windowS / 4) return null;
-  return Math.sqrt(sumSq / n);
+  return buildComposite(perExch, FF_CAP_S);
 }
 
 // ---------- per-market processing ----------
@@ -126,7 +59,9 @@ function num(v) {
   return v === null || v === undefined ? null : Number(v);
 }
 
-async function processMarket(m, composite, candles) {
+// Pure (no DB): one market's model rows and settlement screen from its spot
+// composite and 1-minute candles.
+function processMarket(m, composite, candles) {
   const openSec = Math.floor(new Date(m.open_time).getTime() / 1000);
   const closeSec = Math.floor(new Date(m.close_time).getTime() / 1000);
   const y = m.result === 'yes' ? 1 : 0;
@@ -147,8 +82,7 @@ async function processMarket(m, composite, candles) {
     const sigma = realizedSigma(composite, t, SIGMA_WINDOW_S);
     // Settlement is a 60s average: Var(avg - now) = sigma^2 * (tau - 2D/3),
     // not the centroid heuristic's tau - D/2. See test/math.test.js.
-    const tauEff = Math.max(closeSec - t - (2 * SETTLE_AVG_S) / 3, 1);
-    const z = sigma ? x / (sigma * Math.sqrt(tauEff)) : null;
+    const z = sigma ? x / (sigma * Math.sqrt(tauEff(closeSec - t))) : null;
     rows.push([
       m.ticker,
       new Date(t * 1000),
@@ -211,7 +145,7 @@ async function main() {
 
   const byDay = new Map();
   for (const m of markets) {
-    const k = dayKey(new Date(m.close_time));
+    const k = utcDayKey(m.close_time);
     if (!byDay.has(k)) byDay.set(k, []);
     byDay.get(k).push(m);
   }
@@ -220,7 +154,7 @@ async function main() {
   let totalScreens = 0;
   const skipReasons = {};
   for (const [day, dayMarkets] of byDay) {
-    const dayStartMs = new Date(`${day}T00:00:00Z`).getTime();
+    const dayStartMs = utcDayStartMs(day);
     const composite = await loadSpotDay(dayStartMs, dayStartMs + 86400000);
     if (composite.size === 0) {
       skipReasons.no_spot_data = (skipReasons.no_spot_data || 0) + dayMarkets.length;
@@ -249,7 +183,7 @@ async function main() {
     const rowBuf = [];
     const screenBuf = [];
     for (const m of dayMarkets) {
-      const out = await processMarket(m, composite, candlesByTicker.get(m.ticker) || []);
+      const out = processMarket(m, composite, candlesByTicker.get(m.ticker) || []);
       if (out.skipped) skipReasons[out.skipped] = (skipReasons[out.skipped] || 0) + 1;
       rowBuf.push(...out.rows);
       if (out.screen) screenBuf.push(out.screen);
@@ -273,7 +207,11 @@ async function main() {
   await db.pool.end();
 }
 
-main().catch((err) => {
-  log.error('fatal', err);
-  process.exit(1);
-});
+module.exports = { processMarket };
+
+if (require.main === module) {
+  main().catch((err) => {
+    log.error('fatal', err);
+    process.exit(1);
+  });
+}

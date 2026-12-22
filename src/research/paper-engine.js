@@ -26,6 +26,7 @@ const log = require('../lib/log');
 const db = require('../lib/db');
 const { normalCdf } = require('./calibration');
 const { mcFair } = require('./mc-fair');
+const { feePerContract } = require('../lib/fees');
 
 // ---- hypothesis parameters (made-up variables, tune freely) ----
 const BOOK0 = 100;
@@ -62,11 +63,6 @@ const state = {
 
 async function q(sql, params) {
   return (await db.pool.query(sql, params)).rows;
-}
-
-function feePerContract(p) {
-  if (!(p > 0) || !(p < 1)) return 0;
-  return Math.ceil(7 * p * (1 - p) * 100 - 1e-9) / 100 / 100;
 }
 
 async function bookCash(strategy) {

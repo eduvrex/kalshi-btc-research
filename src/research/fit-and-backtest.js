@@ -16,6 +16,9 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../lib/db');
 const log = require('../lib/log');
+const fees = require('../lib/fees');
+const { sigmoid, logLoss, brier, maxDrawdown, tradeStats } = require('../lib/metrics');
+const { utcDayKey } = require('../lib/windows');
 
 const TRAIN_FRAC = 0.7;
 const THRESHOLDS = [0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.075, 0.1];
@@ -25,22 +28,16 @@ function out(s = '') {
   lines.push(s);
 }
 
-function sigmoid(v) {
-  return 1 / (1 + Math.exp(-v));
-}
-
 // Kalshi's taker fee is ceil-to-cent PER ORDER, so the per-contract cost
 // depends on order size: a literal 1-lot pays the $0.01 minimum, which at tail
 // prices is 1.6-14x the amortised figure. ORDER_SIZE makes the assumption
 // explicit; every PnL label below is per contract at this order size.
-// See test/math.test.js: the epsilon is required because 7*0.10*0.90*100
+// See src/lib/fees.js: the epsilon is required because 7*0.10*0.90*100
 // evaluates to 63.00000000000001, which a naive ceil turns into $0.64.
 const ORDER_SIZE = 100;
 
 function feePerContract(p) {
-  if (!(p > 0) || !(p < 1)) return 0;
-  const feeDollars = Math.ceil(7 * p * (1 - p) * ORDER_SIZE - 1e-9) / 100;
-  return feeDollars / ORDER_SIZE;
+  return fees.feePerContract(p, ORDER_SIZE);
 }
 
 function fitLogistic(rows) {
@@ -62,43 +59,8 @@ function fitLogistic(rows) {
   return { a, b };
 }
 
-function logLoss(rows, probOf) {
-  let s = 0;
-  let n = 0;
-  for (const r of rows) {
-    const p = Math.min(1 - 1e-6, Math.max(1e-6, probOf(r)));
-    s += r.y ? -Math.log(p) : -Math.log(1 - p);
-    n += 1;
-  }
-  return n ? s / n : null;
-}
-
-function brier(rows, probOf) {
-  let s = 0;
-  let n = 0;
-  for (const r of rows) {
-    const p = probOf(r);
-    if (p === null) continue;
-    s += (p - r.y) ** 2;
-    n += 1;
-  }
-  return n ? s / n : null;
-}
-
 function pct(v, d = 4) {
   return v === null || v === undefined || Number.isNaN(v) ? '—' : Number(v).toFixed(d);
-}
-
-function maxDrawdown(pnls) {
-  let cum = 0;
-  let peak = 0;
-  let mdd = 0;
-  for (const p of pnls) {
-    cum += p;
-    if (cum > peak) peak = cum;
-    if (peak - cum > mdd) mdd = peak - cum;
-  }
-  return mdd;
 }
 
 function backtest(testByMarket, model, threshold) {
@@ -126,18 +88,30 @@ function backtest(testByMarket, model, threshold) {
   }
   trades.sort((x, y) => x.ts - y.ts);
   const pnls = trades.map((t) => t.pnl);
-  const n = pnls.length;
-  const mean = n ? pnls.reduce((s, v) => s + v, 0) / n : 0;
-  const sd = n > 1 ? Math.sqrt(pnls.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1)) : 0;
+  const { n, mean, tstat } = tradeStats(pnls);
   return {
     n,
     hit: n ? pnls.filter((v) => v > 0).length / n : null,
     mean,
     total: mean * n,
-    tstat: n > 1 && sd > 0 ? (mean / sd) * Math.sqrt(n) : null,
+    tstat,
     mdd: maxDrawdown(pnls),
-    fees: trades.reduce((s, t) => s + t.fee, 0)
+    fees: trades.reduce((s, t) => s + t.fee, 0),
+    trades
   };
+}
+
+// Calendar-day split (UTC): the first TRAIN_FRAC of distinct days train, the
+// rest test, so no day straddles the boundary. Returns null when the split
+// would leave either side empty.
+function splitByDay(rows, trainFrac = TRAIN_FRAC) {
+  const dayOf = (r) => utcDayKey(r.ts * 1000);
+  const days = [...new Set(rows.map(dayOf))].sort();
+  const cutDay = days[Math.floor(days.length * trainFrac)];
+  const train = rows.filter((r) => dayOf(r) < cutDay);
+  const test = rows.filter((r) => dayOf(r) >= cutDay);
+  if (train.length === 0 || test.length === 0) return null;
+  return { days, cutDay, train, test };
 }
 
 async function manipulationScreen() {
@@ -206,14 +180,13 @@ async function main() {
     process.exit(1);
   }
 
-  const days = [...new Set(rows.map((r) => new Date(r.ts * 1000).toISOString().slice(0, 10)))].sort();
-  const cutDay = days[Math.floor(days.length * TRAIN_FRAC)];
-  const train = rows.filter((r) => new Date(r.ts * 1000).toISOString().slice(0, 10) < cutDay);
-  const test = rows.filter((r) => new Date(r.ts * 1000).toISOString().slice(0, 10) >= cutDay);
-  if (train.length === 0 || test.length === 0) {
-    log.error(`day-based split needs at least 2 distinct days of model rows (have ${days.length}); an empty train set would fit NaN coefficients`);
+  const split = splitByDay(rows);
+  if (!split) {
+    const nDays = new Set(rows.map((r) => utcDayKey(r.ts * 1000))).size;
+    log.error(`day-based split needs at least 2 distinct days of model rows (have ${nDays}); an empty train set would fit NaN coefficients`);
     process.exit(1);
   }
+  const { days, cutDay, train, test } = split;
 
   out('# Coarse backtest v0 — KXBTC15M fair value vs quotes');
   out();
@@ -284,7 +257,11 @@ async function main() {
   await db.pool.end();
 }
 
-main().catch((err) => {
-  log.error('fatal', err);
-  process.exit(1);
-});
+module.exports = { backtest, fitLogistic, splitByDay, ORDER_SIZE, THRESHOLDS };
+
+if (require.main === module) {
+  main().catch((err) => {
+    log.error('fatal', err);
+    process.exit(1);
+  });
+}

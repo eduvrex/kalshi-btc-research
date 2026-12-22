@@ -19,6 +19,7 @@ const path = require('path');
 const config = require('../lib/config');
 const db = require('../lib/db');
 const log = require('../lib/log');
+const { feePerContract } = require('../lib/fees');
 
 const PRICE_BUCKETS = [
   [0.00, 0.05], [0.05, 0.10], [0.10, 0.15], [0.15, 0.25], [0.25, 0.35],
@@ -35,16 +36,8 @@ function out(s = '') {
   lines.push(s);
 }
 
-// Kalshi taker fee, computed per 100 contracts then amortised per contract.
-// fees = round_up_to_cent(0.07 * C * P * (1-P)); official schedule eff. 2026-02-05.
-// The epsilon matters: 7 * 0.10 * 0.90 * 100 evaluates to 63.00000000000001 in
-// IEEE754, and a naive ceil turns the official $0.63 into $0.64. Verified
-// against all 15 rows of the published fee table in test/math.test.js.
-function feePerContract(p) {
-  if (!(p > 0) || !(p < 1)) return 0;
-  const cents = 7 * p * (1 - p) * 100;
-  return Math.ceil(cents - 1e-9) / 100 / 100;
-}
+// Kalshi taker fee per contract (per-100-contract order, amortised): see
+// src/lib/fees.js. Re-exported below so studies and tests keep one import.
 
 function bucketIndex(buckets, v) {
   for (let i = 0; i < buckets.length; i++) {
@@ -98,6 +91,97 @@ function summarise(cell) {
   const noPx = 1 - meanBid;
   const evNo = (1 - realized) - noPx - feePerContract(noPx);
   return { n, realized, meanMid, meanAsk, meanBid, se, gap, z, evYes, evNo };
+}
+
+// One accumulator holds every grid the report prints. `accumulate` is the
+// pure per-candle step (no DB), so the bucketing rules can be tested directly.
+function newAccumulator() {
+  return {
+    bySeries: new Map(), // series -> PRICE_BUCKETS x TAU_BUCKETS grid of cells
+    reversal: new Map(), // series -> cell: mid <= 15c with 2-5 minutes left
+    byHour: new Map(),   // "series|hourUTC" -> cell
+    used: 0,
+    skippedNoQuote: 0,
+    skippedCrossed: 0
+  };
+}
+
+// r: { series_ticker, secs_left, hour_utc, bid, ask, y } for one 1-minute
+// candle close. Returns what happened to the row, for tests and counters.
+function accumulate(acc, r) {
+  const secs = Number(r.secs_left);
+  if (!(secs > 0)) return 'expired';
+  const bid = r.bid;
+  const ask = r.ask;
+  if (bid === null || ask === null) {
+    acc.skippedNoQuote += 1;
+    return 'no_quote';
+  }
+  // Require a sane two-sided market: a real bid, a real ask, ask above bid.
+  if (!(ask > bid) || !(ask > 0) || !(ask < 1) || !(bid >= 0) || !(bid < 1)) {
+    acc.skippedCrossed += 1;
+    return 'crossed';
+  }
+  const mid = (bid + ask) / 2;
+  const mins = secs / 60;
+  const y = Number(r.y);
+  const series = r.series_ticker;
+
+  if (!acc.bySeries.has(series)) {
+    acc.bySeries.set(series, PRICE_BUCKETS.map(() => TAU_BUCKETS.map(() => newCell())));
+  }
+  const pi = bucketIndex(PRICE_BUCKETS, mid);
+  const ti = bucketIndex(TAU_BUCKETS, mins);
+  if (pi >= 0 && ti >= 0) {
+    addObs(acc.bySeries.get(series)[pi][ti], mid, ask, bid, y);
+    acc.used += 1;
+  }
+
+  if (mid <= 0.15 && mins >= 2 && mins <= 5) {
+    if (!acc.reversal.has(series)) acc.reversal.set(series, newCell());
+    addObs(acc.reversal.get(series), mid, ask, bid, y);
+  }
+
+  const hourKey = `${series}|${Number(r.hour_utc)}`;
+  if (!acc.byHour.has(hourKey)) acc.byHour.set(hourKey, newCell());
+  addObs(acc.byHour.get(hourKey), mid, ask, bid, y);
+  return 'used';
+}
+
+// Per-market clustering, as described in
+// reports/calibration-addendum-clustered-2026-08-28.md: one unit per market
+// (the market's quoted price = mean of its qualifying candle quotes; the
+// outcome counted once), because candles inside one market share an outcome
+// and so overstate the effective sample. Not wired into the report generators;
+// obs: [{ market, mid, ask, bid, y }]. Returns one record per market.
+function clusterByMarket(obs) {
+  const byMarket = new Map();
+  for (const o of obs) {
+    let c = byMarket.get(o.market);
+    if (!c) {
+      c = { market: o.market, n: 0, sumMid: 0, sumAsk: 0, sumBid: 0, y: o.y };
+      byMarket.set(o.market, c);
+    }
+    c.n += 1;
+    c.sumMid += o.mid;
+    c.sumAsk += o.ask;
+    c.sumBid += o.bid;
+  }
+  return [...byMarket.values()].map((c) => ({
+    market: c.market,
+    n: c.n,
+    mid: c.sumMid / c.n,
+    ask: c.sumAsk / c.n,
+    bid: c.sumBid / c.n,
+    y: c.y
+  }));
+}
+
+// A calibration cell with one observation per market (see clusterByMarket).
+function clusteredCell(obs) {
+  const cell = newCell();
+  for (const u of clusterByMarket(obs)) addObs(cell, u.mid, u.ask, u.bid, u.y);
+  return cell;
 }
 
 // ---------- report sections ----------
@@ -235,12 +319,7 @@ async function main() {
   const seriesArg = process.argv[2];
   const seriesList = seriesArg ? seriesArg.split(',').map((s) => s.trim()).filter(Boolean) : config.kalshi.series;
 
-  const bySeries = new Map();
-  const reversal = new Map();
-  const byHour = new Map();
-  let used = 0;
-  let skippedNoQuote = 0;
-  let skippedCrossed = 0;
+  const acc = newAccumulator();
   let totalRows = 0;
 
   // Chunked accumulation: the full candle join is tens of millions of rows
@@ -271,47 +350,10 @@ async function main() {
         [seriesTicker, new Date(t0), new Date(t0 + CHUNK_DAYS * 86400000)]
       );
       totalRows += res.rows.length;
-
-  for (const r of res.rows) {
-    const secs = Number(r.secs_left);
-    if (!(secs > 0)) continue;
-    const bid = r.bid;
-    const ask = r.ask;
-    if (bid === null || ask === null) {
-      skippedNoQuote += 1;
-      continue;
-    }
-    // Require a sane two-sided market: a real bid, a real ask, ask above bid.
-    if (!(ask > bid) || !(ask > 0) || !(ask < 1) || !(bid >= 0) || !(bid < 1)) {
-      skippedCrossed += 1;
-      continue;
-    }
-    const mid = (bid + ask) / 2;
-    const mins = secs / 60;
-    const y = Number(r.y);
-    const series = r.series_ticker;
-
-    if (!bySeries.has(series)) {
-      bySeries.set(series, PRICE_BUCKETS.map(() => TAU_BUCKETS.map(() => newCell())));
-    }
-    const pi = bucketIndex(PRICE_BUCKETS, mid);
-    const ti = bucketIndex(TAU_BUCKETS, mins);
-    if (pi >= 0 && ti >= 0) {
-      addObs(bySeries.get(series)[pi][ti], mid, ask, bid, y);
-      used += 1;
-    }
-
-    if (mid <= 0.15 && mins >= 2 && mins <= 5) {
-      if (!reversal.has(series)) reversal.set(series, newCell());
-      addObs(reversal.get(series), mid, ask, bid, y);
-    }
-
-    const hourKey = `${series}|${Number(r.hour_utc)}`;
-    if (!byHour.has(hourKey)) byHour.set(hourKey, newCell());
-    addObs(byHour.get(hourKey), mid, ask, bid, y);
-  }
+      for (const r of res.rows) accumulate(acc, r);
     }
   }
+  const { bySeries, reversal, byHour, used, skippedNoQuote, skippedCrossed } = acc;
 
   if (totalRows === 0) {
     log.error(`no candle rows found for series ${seriesList.join(',')}. Run src/backfill/backfill-kalshi.js first.`);
@@ -424,7 +466,10 @@ function normalCdf(z) {
   return 0.5 * erfc(-z / Math.SQRT2);
 }
 
-module.exports = { feePerContract, bucketIndex, wilson, summarise, addObs, newCell, normInv, bonferroniZ, normalCdf, PRICE_BUCKETS, TAU_BUCKETS };
+module.exports = {
+  feePerContract, bucketIndex, wilson, summarise, addObs, newCell, normInv, bonferroniZ, normalCdf,
+  newAccumulator, accumulate, clusterByMarket, clusteredCell, PRICE_BUCKETS, TAU_BUCKETS
+};
 
 if (require.main === module) {
   main().catch((err) => {
