@@ -16,6 +16,8 @@ const db = require('../lib/db');
 const { preflight } = require('../lib/preflight');
 const { normalCdf } = require('../research/calibration');
 const { mcFair } = require('../research/mc-fair');
+const { tauEff, sigmaFromTicks, SIGMA_WINDOW_S } = require('../lib/windows');
+const { installShutdown } = require('../lib/lifecycle');
 
 let mcCache = { at: 0, fair: null, se: null };
 
@@ -36,8 +38,6 @@ async function cached(key, ttlMs, fn) {
 }
 
 const { port: PORT, host: HOST } = config.liveBoard;
-const SETTLE_AVG_S = 60;
-const SIGMA_WINDOW_S = 1800;
 
 // ---------- sub-second book stream (collector pg_notify -> SSE) ----------
 // The collector publishes top-of-book changes on channel 'book_top' straight
@@ -54,9 +54,14 @@ function sseBroadcast(payload) {
   }
 }
 
+let stopping = false;
+let bookListener = null;
+
 function startBookListener() {
+  if (stopping) return;
   const { Client } = require('pg');
   const sub = new Client(config.pg);
+  bookListener = sub;
   sub.connect()
     .then(() => sub.query('LISTEN book_top'))
     .then(() => sub.query('LISTEN desk_signals'))
@@ -112,23 +117,9 @@ async function liveState() {
      WHERE source = 'proxy_composite' AND ts > now() - interval '${SIGMA_WINDOW_S} seconds'
      ORDER BY ts`
   ));
-  let sumSq = 0;
-  let n = 0;
-  let prev = null;
-  const returns = [];
-  for (const r of sig) {
-    if (prev !== null) {
-      const dt = Number(r.sec) - Number(prev.sec);
-      if (dt > 0 && dt <= 10) {
-        const ret = Math.log(r.price / prev.price);
-        sumSq += (ret * ret) / dt;
-        n += 1;
-        if (dt === 1) returns.push(ret);
-      }
-    }
-    prev = r;
-  }
-  out.sigma = n >= SIGMA_WINDOW_S / 4 ? Math.sqrt(sumSq / n) : null;
+  const est = sigmaFromTicks(sig, { maxDt: 10, minN: SIGMA_WINDOW_S / 4 });
+  const returns = est.returns;
+  out.sigma = est.sigma;
   out._returns = returns;
 
   if (mkt && out.price) {
@@ -139,8 +130,7 @@ async function liveState() {
     out.secs_left = Math.max(0, Math.round(mkt.close_sec - nowSec));
     const openSec = mkt.close_sec - 900;
     out.mins_elapsed = (nowSec - openSec) / 60;
-    const tauEff = Math.max(mkt.close_sec - nowSec - (2 * SETTLE_AVG_S) / 3, 1);
-    out.z = out.sigma ? Math.log(out.price / mkt.strike) / (out.sigma * Math.sqrt(tauEff)) : null;
+    out.z = out.sigma ? Math.log(out.price / mkt.strike) / (out.sigma * Math.sqrt(tauEff(mkt.close_sec - nowSec))) : null;
     out.fair = out.z === null ? null : normalCdf(out.z);
 
     // Monte Carlo fair: block bootstrap of the live empirical 1s returns,
@@ -526,6 +516,18 @@ async function main() {
   await preflight('live-board');
   startBookListener();
   server.listen(PORT, HOST, () => log.info(`live-board on http://${HOST}:${PORT}`));
+  installShutdown({
+    name: 'live-board',
+    onShutdown: async () => {
+      stopping = true;
+      for (const res of sseClients) {
+        try { res.end(); } catch (e) { /* client already gone */ }
+      }
+      await new Promise((resolve) => server.close(resolve));
+      if (bookListener) { try { await bookListener.end(); } catch (e) { /* ignore */ } }
+      await db.pool.end();
+    }
+  });
 }
 
 main().catch((err) => {

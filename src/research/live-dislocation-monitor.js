@@ -19,8 +19,9 @@ const log = require('../lib/log');
 const { preflight } = require('../lib/preflight');
 const db = require('../lib/db');
 const { normalCdf } = require('./calibration');
+const { tauEff, sigmaFromTicks } = require('../lib/windows');
+const { installShutdown, nonOverlapping } = require('../lib/lifecycle');
 
-const SETTLE_AVG_S = 60;
 const SIGMA_WINDOW_S = 1800;
 const SIGMA_REFRESH_MS = 60000;
 const STALE_PROXY_MS = 10000;
@@ -39,26 +40,9 @@ async function refreshSigma() {
      WHERE source = 'proxy_composite' AND ts > now() - interval '${SIGMA_WINDOW_S} seconds'
      ORDER BY ts`
   );
-  let sumSq = 0;
-  let n = 0;
-  let prev = null;
-  for (const r of res.rows) {
-    if (prev !== null) {
-      const dt = r.sec - prev.sec;
-      if (dt > 0 && dt <= 10) {
-        const ret = Math.log(r.price / prev.price);
-        sumSq += (ret * ret) / dt;
-        n += 1;
-      }
-    }
-    prev = r;
-  }
-  if (n >= SIGMA_WINDOW_S / 4) {
-    sigma = Math.sqrt(sumSq / n);
-    sigmaAt = Date.now();
-  } else {
-    sigma = null;
-  }
+  const est = sigmaFromTicks(res.rows, { maxDt: 10, minN: SIGMA_WINDOW_S / 4 });
+  sigma = est.sigma;
+  if (sigma !== null) sigmaAt = Date.now();
 }
 
 async function latestProxy() {
@@ -120,10 +104,12 @@ async function ntfy(message) {
   if (now - lastAlertMs < config.dislocation.alertCooldownS * 1000) return;
   lastAlertMs = now;
   try {
+    // Bounded: the tick awaits this, so a hung connection must not stall the monitor.
     await fetch(`https://ntfy.sh/${config.ntfyTopic}`, {
       method: 'POST',
       headers: { Title: 'Dislocation event' },
-      body: message
+      body: message,
+      signal: AbortSignal.timeout(10000)
     });
   } catch (err) {
     log.warn('ntfy failed', err.message);
@@ -187,9 +173,8 @@ async function tick() {
     seen.add(m.ticker);
 
     // Var(60s settlement avg - now) = sigma^2 * (tau - 2D/3); see build-dataset.
-    const tauEff = Math.max(m.close_sec - Date.now() / 1000 - (2 * SETTLE_AVG_S) / 3, 1);
     const d = proxy - m.strike;
-    const z = Math.log(proxy / m.strike) / (sigma * Math.sqrt(tauEff));
+    const z = Math.log(proxy / m.strike) / (sigma * Math.sqrt(tauEff(m.close_sec - Date.now() / 1000)));
     const fair = normalCdf(z);
     const mid = (book.bid + book.ask) / 2;
     const gap = fair - mid;
@@ -234,13 +219,23 @@ async function tick() {
 async function main() {
   await preflight('dislocation-monitor');
   await refreshSigma();
-  setInterval(() => {
-    tick().catch((err) => log.error('tick error', err.message));
-  }, 1000);
-  setInterval(() => {
-    db.heartbeat('dislocation-monitor', { ...stats, open: openEvents.size, sigma })
-      .catch((err) => log.error('heartbeat error', err.message));
-  }, 10000);
+  // One tick at a time: overlapping ticks would double-count event seconds.
+  const tickJob = nonOverlapping('tick', tick);
+  const timers = [
+    setInterval(tickJob, 1000),
+    setInterval(() => {
+      db.heartbeat('dislocation-monitor', { ...stats, open: openEvents.size, sigma })
+        .catch((err) => log.error('heartbeat error', err.message));
+    }, 10000)
+  ];
+  installShutdown({
+    name: 'dislocation-monitor',
+    onShutdown: async () => {
+      for (const t of timers) clearInterval(t);
+      if (tickJob.running()) await tickJob(); // let an in-flight tick finish
+      await db.pool.end();
+    }
+  });
   log.info('dislocation monitor started', config.dislocation);
 }
 

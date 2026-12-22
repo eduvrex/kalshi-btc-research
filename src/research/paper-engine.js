@@ -28,6 +28,9 @@ const db = require('../lib/db');
 const { normalCdf } = require('./calibration');
 const { mcFair } = require('./mc-fair');
 const { feePerContract } = require('../lib/fees');
+const P = require('../lib/paper');
+const { tauEff, sigmaFromTicks } = require('../lib/windows');
+const { installShutdown, nonOverlapping } = require('../lib/lifecycle');
 
 // ---- hypothesis parameters (made-up variables, tune freely) ----
 const BOOK0 = 100;
@@ -41,8 +44,9 @@ const CUTOFF_S = 120;        // no entries / cancel quotes in final 2 min
 const MAKER_EDGE = 0.03;
 const LAG_BPS = 20;          // BTC 2-min move that arms the lag strategy
 const LAG_MAX_MID = 0.80;    // don't chase alts already priced through
-const SETTLE_AVG_S = 60;
 const SIGMA_WINDOW_S = 1800;
+const QUOTE_MIN = 0.02;      // don't rest a bid on a side worth less than this
+const QUOTE_MAX = 0.97;
 
 const ALT_SERIES = ['KXETH15M', 'KXSOL15M', 'KXXRP15M', 'KXDOGE15M', 'KXBNB15M', 'KXHYPE15M'];
 const ALT_PYTH = {
@@ -84,7 +88,7 @@ async function settleResolved() {
      WHERE t.status = 'open' AND m.result IN ('yes','no')`
   );
   for (const r of rows) {
-    const pnl = (r.result === r.side ? r.contracts : 0) - r.cost;
+    const pnl = P.settlePnl(r.side, r.result, r.contracts, r.cost);
     await q(`UPDATE paper_trades SET status='settled', result=$2, pnl=$3, settled_at=now() WHERE id=$1`, [r.id, r.result, pnl]);
     log.info(`settled #${r.id} ${r.side} -> ${r.result}, pnl ${pnl.toFixed(2)}`);
   }
@@ -109,26 +113,10 @@ async function btcState() {
     `SELECT extract(epoch FROM ts)::bigint AS sec, price::float8 AS price
      FROM index_ticks WHERE source='proxy_composite' AND ts > now() - interval '${SIGMA_WINDOW_S} seconds' ORDER BY ts`
   );
-  const returns = [];
-  let sumSq = 0, n = 0, prev = null;
-  for (const r of sig) {
-    if (prev) {
-      const dt = Number(r.sec) - Number(prev.sec);
-      if (dt > 0 && dt <= 10) {
-        const ret = Math.log(r.price / prev.price);
-        sumSq += ret * ret / dt;
-        n += 1;
-        if (dt === 1) returns.push(ret);
-      }
-    }
-    prev = r;
-  }
-  if (n < SIGMA_WINDOW_S / 4) return null;
-  const sigma = Math.sqrt(sumSq / n);
-  const nowSec = Date.now() / 1000;
-  const secsLeft = mkt.close_sec - nowSec;
-  const tauEff = Math.max(secsLeft - (2 * SETTLE_AVG_S) / 3, 1);
-  const fair = normalCdf(Math.log(px.price / mkt.strike) / (sigma * Math.sqrt(tauEff)));
+  const { sigma, returns } = sigmaFromTicks(sig, { maxDt: 10, minN: SIGMA_WINDOW_S / 4 });
+  if (sigma === null) return null;
+  const secsLeft = mkt.close_sec - Date.now() / 1000;
+  const fair = normalCdf(Math.log(px.price / mkt.strike) / (sigma * Math.sqrt(tauEff(secsLeft))));
 
   // BTC 2-min move for the lag strategy
   const before = (await q(
@@ -184,15 +172,7 @@ async function altFair(a) {
        FROM index_ticks WHERE source = $1 AND ts > now() - interval '${SIGMA_WINDOW_S} seconds' ORDER BY ts`,
       [src]
     );
-    let sumSq = 0, n = 0, prev = null;
-    for (const r of rows) {
-      if (prev) {
-        const dt = Number(r.sec) - Number(prev.sec);
-        if (dt > 0 && dt <= 30) { const ret = Math.log(r.price / prev.price); sumSq += ret * ret / dt; n += 1; }
-      }
-      prev = r;
-    }
-    sig = { at: Date.now(), sigma: n >= 40 ? Math.sqrt(sumSq / n) : null };
+    sig = { at: Date.now(), sigma: sigmaFromTicks(rows, { maxDt: 30, minN: 40 }).sigma };
     state.altSigma.set(a.series_ticker, sig);
   }
   if (!sig.sigma) return null;
@@ -218,8 +198,7 @@ async function altFair(a) {
   ))[0];
   if (!px || px.age > 20) return null;
 
-  const tauEff = Math.max(a.secsLeft - (2 * SETTLE_AVG_S) / 3, 1);
-  return normalCdf(Math.log(px.price / anchor) / (sig.sigma * Math.sqrt(tauEff)));
+  return normalCdf(Math.log(px.price / anchor) / (sig.sigma * Math.sqrt(tauEff(a.secsLeft))));
 }
 
 async function altFadeStrategy(a, fair, openTrades) {
@@ -244,21 +223,16 @@ async function altFadeStrategy(a, fair, openTrades) {
   if (ok) st.n = 0;
 }
 
-function entriesAllowed(equityByStrategy, strategy) {
-  if (fs.existsSync(STOP_FILE)) return false;
-  return equityByStrategy >= BOOK0 * (1 - MAX_DRAWDOWN);
+function entriesAllowed(cash) {
+  return P.entriesAllowed(cash, { book0: BOOK0, maxDrawdown: MAX_DRAWDOWN, stopped: fs.existsSync(STOP_FILE) });
 }
 
 async function enter(strategy, role, ticker, side, price, fee, fair, mid, note) {
   const c = await bookCash(strategy);
-  if (!entriesAllowed(c, strategy)) return false;
-  const stake = Math.min(MAX_STAKE, STAKE_FRAC * Math.max(c, 0));
-  const perContract = price + fee;
-  if (perContract <= 0 || stake < perContract) return false;
-  const contracts = Math.floor((stake / perContract) * 100) / 100;
-  if (contracts <= 0) return false;
-  const cost = contracts * perContract;
-  if (cost > c) return false;
+  if (!entriesAllowed(c)) return false;
+  const size = P.sizeEntry(c, price, fee, { stakeFrac: STAKE_FRAC, maxStake: MAX_STAKE });
+  if (!size) return false;
+  const { contracts, cost } = size;
   await q(
     `INSERT INTO paper_trades (strategy, market_ticker, side, role, price, fee, contracts, cost, fair_at_entry, mid_at_entry, note)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
@@ -307,11 +281,11 @@ async function makerStrategy(strategy, m, blendYes, blendNo, openTrades) {
   // Floor (never round up: rounding 0.605 -> 0.61 silently shrinks the edge),
   // and refuse to quote a side worth < 2c pre-clamp — the old Math.max(0.01,..)
   // clamp turned near-certain markets into degenerate 1c bids that only fill
-  // via adverse selection (audit 2026-08-28: five such fills, -$22).
-  const rawYes = blendYes - MAKER_EDGE;
-  const rawNo = blendNo - MAKER_EDGE;
-  qs.yesBid = rawYes >= 0.02 ? Math.min(0.97, Math.floor(rawYes * 100) / 100) : null;
-  qs.noBid = rawNo >= 0.02 ? Math.min(0.97, Math.floor(rawNo * 100) / 100) : null;
+  // via adverse selection (audit 2026-08-28: five such fills, -$22). The float
+  // guards live in src/lib/paper.js (0.58 - 0.03 used to floor to 0.54).
+  const quoteOpts = { minRaw: QUOTE_MIN, cap: QUOTE_MAX };
+  qs.yesBid = P.makerBid(blendYes, MAKER_EDGE, quoteOpts);
+  qs.noBid = P.makerBid(blendNo, MAKER_EDGE, quoteOpts);
   const trades = await q(
     `SELECT yes_price::float8 AS yp FROM kalshi_trades
      WHERE market_ticker = $1 AND source = 'ws' AND received_at > $2 ORDER BY received_at`,
@@ -323,11 +297,11 @@ async function makerStrategy(strategy, m, blendYes, blendNo, openTrades) {
   const haveYes = mine.some((t) => t.market_ticker === m.ticker && t.side === 'yes');
   const haveNo = mine.some((t) => t.market_ticker === m.ticker && t.side === 'no');
   for (const t of trades) {
-    if (!haveYes && qs.yesBid !== null && t.yp < qs.yesBid) {
+    if (!haveYes && qs.yesBid !== null && P.tradedThrough('yes', qs.yesBid, t.yp)) {
       await enter(strategy, 'maker', m.ticker, 'yes', qs.yesBid, 0, null, m.book.mid, `through @ ${t.yp}`);
       break;
     }
-    if (!haveNo && qs.noBid !== null && t.yp > 1 - qs.noBid) {
+    if (!haveNo && qs.noBid !== null && P.tradedThrough('no', qs.noBid, t.yp)) {
       await enter(strategy, 'maker', m.ticker, 'no', qs.noBid, 0, null, m.book.mid, `through @ ${t.yp}`);
       break;
     }
@@ -450,12 +424,23 @@ async function tick() {
 async function main() {
   await preflight('paper-engine');
   log.info('paper engine v2 started (SIMULATED; per-strategy books of $' + BOOK0 + ': fade, mcfade, maker, lag, altmaker)');
-  setInterval(() => {
-    tick().catch((err) => log.error('tick error', err.message));
-  }, 1000);
-  setInterval(() => {
-    db.heartbeat('paper-engine', { stop: fs.existsSync(STOP_FILE), mcFair: state.mc && state.mc.fair }).catch(() => {});
-  }, 30000);
+  // One tick at a time: a slow query must not stack overlapping ticks, which
+  // would re-read stale open positions and could enter the same market twice.
+  const tickJob = nonOverlapping('tick', tick);
+  const timers = [
+    setInterval(tickJob, 1000),
+    setInterval(() => {
+      db.heartbeat('paper-engine', { stop: fs.existsSync(STOP_FILE), mcFair: state.mc && state.mc.fair }).catch(() => {});
+    }, 30000)
+  ];
+  installShutdown({
+    name: 'paper-engine',
+    onShutdown: async () => {
+      for (const t of timers) clearInterval(t);
+      if (tickJob.running()) await tickJob(); // let an in-flight tick finish
+      await db.pool.end();
+    }
+  });
 }
 
 main().catch((err) => {
