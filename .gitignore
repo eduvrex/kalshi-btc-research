@@ -9,3 +9,6 @@ Confidential/
 .DS_Store
 .current-job
 .paper-stop
+
+# downloaded study data
+data/
