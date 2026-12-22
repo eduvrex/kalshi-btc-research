@@ -18,8 +18,16 @@ const PERIODS = {
 };
 const FROZEN = path.join(__dirname, 'frozen.json');
 
+// Kalshi's bulk quotes start on 24 October. Older ones come from the archive, for likely stragglers only, so the
+// primary tests must not see them.
+const BULK_QUOTES = Date.parse('2026-10-24T00:00:00Z') / 1000;
+
 function loadPeriod(name) {
-  return loadData(PERIODS[name]);
+  const data = loadData(PERIODS[name]);
+  for (const w of data.windows) {
+    if (w.close < BULK_QUOTES) for (const m of w.coins) if (m) Object.assign(m, { bid: [], ask: [], volume: [] });
+  }
+  return data;
 }
 
 function runPeriod(name, options) {

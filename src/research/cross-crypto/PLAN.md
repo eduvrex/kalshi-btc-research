@@ -126,3 +126,7 @@ than 0.4 typical moves away from their starting price on the same side, and one 
 move" is the coin's 1-minute standard deviation over the previous day, times the square root of 3. In November this
 picks 38% of windows and keeps 67% of the stragglers. It uses nothing that happens after the quote, so it cannot tilt
 the result.
+
+Corrected before running it: the bulk quotes turned out to start on 24 October, not 23 October, so 23 October was
+fetched from the archive with the same filter. The primary tests for 23 October to 1 November never had quotes for that
+first day and still do not use them. On 12 markets available from both sources, all 60 quotes checked were identical.
