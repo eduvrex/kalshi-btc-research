@@ -21,7 +21,7 @@ const DAY = 86400;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function get(url, attempts = 8) {
+async function get(url, attempts = 40) { // a rate limit is waited out, not treated as a failure
   for (let i = 0; ; i++) {
     let status = 0;
     try {
@@ -74,33 +74,63 @@ async function fetchMarkets(coin) {
   console.log(`${coin}: ${rows.length} settled markets, ${new Date(rows[0][2] * 1000).toISOString().slice(0, 10)} to ${new Date(rows.at(-1)[2] * 1000).toISOString().slice(0, 10)}`);
 }
 
-async function fetchCandles(coin, from, to) {
-  const markets = readRows(`markets-${coin}.csv`).map(([ticker, , close]) => ({ ticker, close: Number(close) })).filter((m) => m.close > from && m.close <= to);
+// One request may cover at most 10,000 market-minutes, so it asks for every coin over a few windows at a time.
+async function fetchCandles(coins, from, to) {
+  // Keep what an earlier run saved, and skip the windows it finished.
+  const rows = new Map(coins.map((coin) => [coin, readRows(`candles-${coin}.csv`)]));
+  const have = new Map(coins.map((coin) => [coin, new Set(rows.get(coin).map((row) => Number(row[0])))]));
+  const save = () => {
+    for (const coin of coins) {
+      rows.get(coin).sort((a, b) => Number(a[0]) - Number(b[0]) || Number(b[1]) - Number(a[1]));
+      writeRows(`candles-${coin}.csv`, 'close,minutes_left,bid,ask,volume', rows.get(coin));
+    }
+  };
+  const byClose = new Map();
+  for (const coin of coins) {
+    for (const [ticker, , closeText] of readRows(`markets-${coin}.csv`)) {
+      const close = Number(closeText);
+      if (close <= from || close > to || have.get(coin).has(close)) continue;
+      if (!byClose.has(close)) byClose.set(close, []);
+      byClose.get(close).push({ ticker, coin, close });
+    }
+  }
+  const closes = [...byClose.keys()].sort((a, b) => a - b);
   const batches = [];
-  for (let i = 0; i < markets.length; i += 100) batches.push(markets.slice(i, i + 100));
-  const rows = [];
+  let opened = -Infinity;
+  for (const close of closes) { // by clock time, because exchange maintenance leaves gaps
+    if (close - opened > 7 * 900) {
+      opened = close;
+      batches.push([]);
+    }
+    batches.at(-1).push(...byClose.get(close));
+  }
+  let done = 0;
   await pool(batches, 2, async (batch) => {
-    const closes = new Map(batch.map((m) => [m.ticker, m.close]));
-    const url = `${KALSHI}/markets/candlesticks?market_tickers=${batch.map((m) => m.ticker).join(',')}&start_ts=${batch[0].close - 900}&end_ts=${batch.at(-1).close + 60}&period_interval=1`;
+    const markets = new Map(batch.map((m) => [m.ticker, m]));
+    const [first, last] = [Math.min(...batch.map((m) => m.close)), Math.max(...batch.map((m) => m.close))];
+    const url = `${KALSHI}/markets/candlesticks?market_tickers=${[...markets.keys()].join(',')}&start_ts=${first - 840}&end_ts=${last}&period_interval=1`;
     for (const m of (await get(url)).markets || []) {
-      const close = closes.get(m.market_ticker || m.ticker);
-      for (const c of m.candlesticks || []) {
-        const left = Math.round((close - c.end_period_ts) / 60);
-        if (close === undefined || left < 0 || left > 14) continue;
-        rows.push([close, left, c.yes_bid.close_dollars, c.yes_ask.close_dollars, c.volume_fp].map((v) => (v === null || v === undefined ? '' : Number(v))));
+      const market = markets.get(m.market_ticker || m.ticker);
+      for (const c of market ? m.candlesticks || [] : []) {
+        const left = Math.round((market.close - c.end_period_ts) / 60);
+        if (left < 0 || left > 14) continue;
+        rows.get(market.coin).push([market.close, left, c.yes_bid.close_dollars, c.yes_ask.close_dollars, c.volume_fp].map((v) => (v === null || v === undefined ? '' : Number(v))));
       }
     }
-    await sleep(120);
+    if (++done % 100 === 0) {
+      save();
+      console.log(`candles: ${done} of ${batches.length} requests`);
+    }
+    await sleep(250);
   });
-  rows.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
-  writeRows(`candles-${coin}.csv`, 'close,minutes_left,bid,ask,volume', rows);
-  console.log(`${coin}: ${rows.length} candles for ${new Set(rows.map((r) => r[0])).size} of ${markets.length} markets`);
+  save();
+  for (const coin of coins) console.log(`${coin}: ${rows.get(coin).length} candles for ${new Set(rows.get(coin).map((row) => Number(row[0]))).size} markets`);
 }
 
 async function fetchSpot(coin, from, to) {
   const starts = [];
   for (let t = from; t < to; t += 300 * 60) starts.push(t);
-  const rows = new Map();
+  const rows = new Map(readRows(`spot-${coin}.csv`).map((row) => [Number(row[0]), row])); // keep what an earlier run downloaded
   await pool(starts, 3, async (start) => {
     const iso = (t) => new Date(t * 1000).toISOString();
     for (const [t, low, high, open, close, volume] of await get(`${COINBASE}/products/${coin}-USD/candles?granularity=60&start=${iso(start)}&end=${iso(Math.min(to, start + 299 * 60))}`)) {
@@ -108,7 +138,7 @@ async function fetchSpot(coin, from, to) {
     }
     await sleep(330);
   });
-  writeRows(`spot-${coin}.csv`, 'start,open,high,low,close,volume', [...rows.values()].sort((a, b) => a[0] - b[0]));
+  writeRows(`spot-${coin}.csv`, 'start,open,high,low,close,volume', [...rows.values()].sort((a, b) => Number(a[0]) - Number(b[0])));
   console.log(`${coin}: ${rows.size} spot minutes`);
 }
 
@@ -123,7 +153,8 @@ async function main() {
     console.error('usage: node src/research/cross-crypto/fetch.js <markets|candles|spot> [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--coins BTC,ETH]');
     process.exit(1);
   }
-  await pool(coins, step === 'spot' ? 1 : 3, (coin) => steps[step](coin, from, to));
+  if (step === 'candles') await fetchCandles(coins, from, to);
+  else await pool(coins, step === 'spot' ? 1 : 3, (coin) => steps[step](coin, from, to));
 }
 
 module.exports = { COINS, DATA, DAY, readRows };

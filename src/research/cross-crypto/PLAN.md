@@ -81,3 +81,10 @@ A result that fails is reported just as prominently, together with the smallest 
 ## Out of scope
 
 This measures how exposed these markets look. It does not say how to move one: no costs, sizes, targets or timing.
+
+## Changes made before any result was seen
+
+- The replication period is 23 October to 1 November 2026 instead of 1 September to 1 November. Kalshi's bulk price
+  endpoint returns nothing older than about 60 days, and the archive endpoint would need more than 40,000 requests.
+- "Minutes 7, 8 and 9 after the close" means the 7th, 8th and 9th minute, so that their five following minutes end
+  before the next settlement minute starts.
