@@ -3,8 +3,12 @@
 const config = require('./config');
 const auth = require('./kalshi-auth');
 const log = require('./log');
+const { backoffMs } = require('./retry');
 
 const REST_PATH_PREFIX = '/trade-api/v2';
+// A hung connection never errors on its own: give up on a request after this long
+// (treated like any other network error, so it is retried with backoff).
+const REQUEST_TIMEOUT_MS = 20000;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -24,11 +28,11 @@ async function get(pathWithQuery, { authenticated = true, maxRetries = 6 } = {})
     }
     let res;
     try {
-      res = await fetch(url, { headers });
+      res = await fetch(url, { headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     } catch (err) {
       if (attempt >= maxRetries) throw err;
       attempt += 1;
-      await sleep(Math.min(30000, 500 * 2 ** attempt));
+      await sleep(backoffMs(attempt, 500, 30000));
       continue;
     }
     if (res.status === 429 || res.status >= 500) {
@@ -36,7 +40,7 @@ async function get(pathWithQuery, { authenticated = true, maxRetries = 6 } = {})
         throw new Error(`kalshi GET ${pathWithQuery} failed: HTTP ${res.status}`);
       }
       attempt += 1;
-      const wait = Math.min(30000, 500 * 2 ** attempt);
+      const wait = backoffMs(attempt, 500, 30000);
       log.warn(`kalshi GET ${pathWithQuery} HTTP ${res.status}, retry in ${wait}ms`);
       await sleep(wait);
       continue;

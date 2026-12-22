@@ -16,6 +16,7 @@ const config = require('../lib/config');
 const log = require('../lib/log');
 const { preflight } = require('../lib/preflight');
 const db = require('../lib/db');
+const { backoffMs } = require('../lib/retry');
 
 const CUTOFF_MS = Date.now() - config.backfillDays * 86400000;
 
@@ -28,17 +29,17 @@ async function fetchJson(url, headers, maxRetries = 8) {
   for (;;) {
     let res;
     try {
-      res = await fetch(url, { headers });
+      res = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
     } catch (err) {
       if (attempt >= maxRetries) throw err;
       attempt += 1;
-      await sleep(Math.min(60000, 1000 * 2 ** attempt));
+      await sleep(backoffMs(attempt, 1000, 60000));
       continue;
     }
     if (res.status === 429 || res.status >= 500) {
       if (attempt >= maxRetries) throw new Error(`HTTP ${res.status} for ${url}`);
       attempt += 1;
-      await sleep(Math.min(60000, 1000 * 2 ** attempt));
+      await sleep(backoffMs(attempt, 1000, 60000));
       continue;
     }
     if (!res.ok) {
