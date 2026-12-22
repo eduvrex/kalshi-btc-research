@@ -227,6 +227,11 @@ The live board serves on `http://127.0.0.1:8791` by default (`LIVE_BOARD_HOST` /
 - **Path analysis and prefix-quote study**: strike-anchored 1s paths per window, time-above and hover-distance statistics, and an out-of-sample test of an empirical "windows like this" lookup against live quotes.
 - **Paper engine** (`paper-engine.js`): several simulated strategies on separate virtual books. Taker entries fill at the captured ask plus fee. Maker entries fill only when a captured trade prints strictly through the resting price. Risk limits and a kill file stop simulated entries. The engine never sends orders.
 
+### Known limitations
+
+- **Up to one second of look-ahead in the spot input.** One-second bars are stamped with the start of their second, and `build-dataset.js` and `crypto-lag-study.js` read the bar stamped at the decision time, so it can include trades up to 0.999 s later. Fills are not affected: they always use the next minute's quote. A leak like this could only flatter a strategy, and the studies found no edge even with it.
+- **A 14¢/16¢ quote falls outside the "mid ≤ 15¢" panels.** Its floating-point mid is 0.15000000000000002, so `dip-backtest.js` and the reversal panel in `calibration.js` leave it out. The published reports were produced with this behaviour.
+
 ## Lessons
 
 [`lessons/`](lessons/) holds 16 short post-mortems, one per file: what happened and why it mattered. Examples:
