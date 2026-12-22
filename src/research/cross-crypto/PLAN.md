@@ -115,3 +115,14 @@ Both are first run on simulated markets with and without pushes.
   with the group, minus the price of that. 0 if fair, **negative if people overpay**. November and December, together
   and apart, thin and after-hours windows.
 - **Descriptive, not a test:** contracts traded, spread and share of lone flips, after hours and in business hours.
+
+## Fresh data for F3
+
+F3 came out negative but not clearly so (-2.4 points, 95% interval -5.1 to +0.4, November and December), so it gets one
+more test on data nobody has looked at: **1 September to 1 November 2026**, run once, two-sided at 5%. It counts as
+confirmed only if that interval is entirely below 0. The archive endpoint is slow, so quotes before 23 October are only
+fetched for windows where Coinbase prices at 3 minutes left suggest a straggler: at least 6 of the other 8 coins more
+than 0.4 typical moves away from their starting price on the same side, and one coin within 0.5 of its own. "Typical
+move" is the coin's 1-minute standard deviation over the previous day, times the square root of 3. In November this
+picks 38% of windows and keeps 67% of the stragglers. It uses nothing that happens after the quote, so it cannot tilt
+the result.

@@ -6,8 +6,9 @@
 //   markets   every settled 15-minute market of each coin (strike, settlement, result, volume)
 //   candles   1-minute bid, ask and volume of each market since --from
 //   spot      1-minute Coinbase prices of each coin since --from
+//   archive   the last minutes of older markets, one request each, only for windows that may have a straggler (see PLAN.md)
 //
-// Usage: node src/research/cross-crypto/fetch.js <markets|candles|spot> [--from 2026-11-02] [--to 2026-12-22]
+// Usage: node src/research/cross-crypto/fetch.js <markets|candles|spot|archive> [--from 2026-11-02] [--to 2026-12-22]
 // Files go to data/cross-crypto/ (ignored by git; about 100 MB).
 
 const fs = require('fs');
@@ -127,6 +128,62 @@ async function fetchCandles(coins, from, to) {
   for (const coin of coins) console.log(`${coin}: ${rows.get(coin).length} candles for ${new Set(rows.get(coin).map((row) => Number(row[0]))).size} markets`);
 }
 
+// Windows where Coinbase prices at 3 minutes left suggest that most coins agree and one is undecided.
+function stragglerWindows(coins, from, to, { clearly = 0.4, undecided = 0.5, need = 6 } = {}) {
+  const spot = coins.map((coin) => {
+    const price = new Map(readRows(`spot-${coin}.csv`).map((row) => [Number(row[0]), Number(row[4])]));
+    let last = NaN;
+    const filled = new Map();
+    for (let t = from - 2 * DAY; t <= to; t += 60) {
+      last = price.get(t) ?? last;
+      filled.set(t, last);
+    }
+    return filled;
+  });
+  const typical = (prices, t) => {
+    let [sum, n] = [0, 0];
+    for (let u = t - DAY; u < t; u += 60) {
+      const move = Math.log(prices.get(u) / prices.get(u - 60));
+      if (Number.isFinite(move)) { sum += move * move; n++; }
+    }
+    return Math.sqrt((sum / n) * 3);
+  };
+  const picked = [];
+  for (let close = from + 900; close <= to; close += 900) {
+    const lead = spot.map((prices) => Math.log(prices.get(close - 240) / prices.get(close - 960)) / typical(prices, close - 240));
+    const clear = (sign, skip) => lead.filter((v, i) => i !== skip && v * sign > clearly).length;
+    if (lead.some((v, i) => Math.abs(v) < undecided && Math.max(clear(1, i), clear(-1, i)) >= need)) picked.push(close);
+  }
+  return picked;
+}
+
+async function fetchArchive(coins, from, to) {
+  const rows = new Map(coins.map((coin) => [coin, readRows(`candles-${coin}.csv`)]));
+  const have = new Map(coins.map((coin) => [coin, new Set(rows.get(coin).map((row) => Number(row[0])))]));
+  const tickers = new Map(coins.map((coin) => [coin, new Map(readRows(`markets-${coin}.csv`).map((row) => [Number(row[2]), row[0]]))]));
+  const jobs = stragglerWindows(coins, from, to).flatMap((close) => coins.map((coin) => ({ coin, close, ticker: tickers.get(coin).get(close) }))).filter((j) => j.ticker && !have.get(j.coin).has(j.close));
+  console.log(`archive: ${jobs.length} requests`);
+  const save = () => coins.forEach((coin) => {
+    rows.get(coin).sort((a, b) => Number(a[0]) - Number(b[0]) || Number(b[1]) - Number(a[1]));
+    writeRows(`candles-${coin}.csv`, 'close,minutes_left,bid,ask,volume', rows.get(coin));
+  });
+  let done = 0;
+  for (const { coin, close, ticker } of jobs) {
+    const data = await get(`${KALSHI}/historical/markets/${ticker}/candlesticks?start_ts=${close - 240}&end_ts=${close}&period_interval=1`);
+    for (const c of data.candlesticks || []) {
+      const left = Math.round((close - c.end_period_ts) / 60);
+      if (left >= 0 && left <= 14) rows.get(coin).push([close, left, Number(c.yes_bid.close), Number(c.yes_ask.close), Number(c.volume)]);
+    }
+    if (++done % 1000 === 0) {
+      save();
+      console.log(`archive: ${done} of ${jobs.length}`);
+    }
+    await sleep(110);
+  }
+  save();
+  console.log(`archive: finished ${done}`);
+}
+
 async function fetchSpot(coin, from, to) {
   const starts = [];
   for (let t = from; t < to; t += 300 * 60) starts.push(t);
@@ -148,16 +205,16 @@ async function main() {
   const from = seconds(`${option('--from', '2026-11-02')}T00:00:00Z`);
   const to = seconds(`${option('--to', '2026-12-22')}T00:00:00Z`);
   const coins = option('--coins', COINS.join(',')).split(',');
-  const steps = { markets: fetchMarkets, candles: fetchCandles, spot: fetchSpot };
+  const steps = { markets: fetchMarkets, candles: fetchCandles, spot: fetchSpot, archive: fetchArchive };
   if (!steps[step] || !(to > from)) {
-    console.error('usage: node src/research/cross-crypto/fetch.js <markets|candles|spot> [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--coins BTC,ETH]');
+    console.error('usage: node src/research/cross-crypto/fetch.js <markets|candles|spot|archive> [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--coins BTC,ETH]');
     process.exit(1);
   }
-  if (step === 'candles') await fetchCandles(coins, from, to);
+  if (step === 'candles' || step === 'archive') await steps[step](coins, from, to);
   else await pool(coins, step === 'spot' ? 1 : 3, (coin) => steps[step](coin, from, to));
 }
 
-module.exports = { COINS, DATA, DAY, readRows };
+module.exports = { COINS, DATA, DAY, readRows, stragglerWindows };
 
 if (require.main === module) {
   main().catch((err) => {
