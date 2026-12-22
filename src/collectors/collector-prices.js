@@ -19,8 +19,17 @@ const config = require('../lib/config');
 const log = require('../lib/log');
 const db = require('../lib/db');
 const { preflight } = require('../lib/preflight');
+const { installShutdown, nonOverlapping } = require('../lib/lifecycle');
 
 const FRESH_MS = 5000;
+// A feed that delivers no message and no pong for this long is dead even if the
+// TCP connection still looks open: terminate it so the reconnect logic runs.
+const STALE_SOCKET_MS = 60000;
+// The Pyth SSE stream publishes several times a second; silence this long
+// means a hung connection.
+const PYTH_IDLE_MS = 60000;
+
+let stopping = false; // set on SIGINT/SIGTERM: no more reconnects
 
 const latest = {
   coinbase: null, // { bid, ask, t }
@@ -35,30 +44,47 @@ let stats = { coinbaseMsgs: 0, krakenMsgs: 0, bitstampMsgs: 0, geminiMsgs: 0, rt
 
 // ---------- generic reconnecting websocket ----------
 
+// Returns { close() }. Reconnects with exponential backoff (1s .. 30s) and
+// watches for silent connections (see STALE_SOCKET_MS).
 function makeWs({ name, url, onOpen, onMessage, pingEveryMs, pingPayload }) {
   let delay = 1000;
   let socket = null;
+  let timer = null;
 
   function connect() {
-    socket = new WebSocket(url);
+    if (stopping) return;
+    const sock = new WebSocket(url);
+    socket = sock;
     let pinger = null;
+    let lastActivity = Date.now();
 
-    socket.on('open', () => {
+    sock.on('open', () => {
       delay = 1000;
+      lastActivity = Date.now();
       log.info(`${name} connected`);
-      onOpen(socket);
+      onOpen(sock);
       if (pingEveryMs) {
         pinger = setInterval(() => {
-          if (socket.readyState !== WebSocket.OPEN) return;
-          socket.ping();
-          if (pingPayload) socket.send(pingPayload);
+          if (sock.readyState !== WebSocket.OPEN) return;
+          if (Date.now() - lastActivity > STALE_SOCKET_MS) {
+            log.warn(`${name} silent for ${Math.round((Date.now() - lastActivity) / 1000)}s, reconnecting`);
+            sock.terminate();
+            return;
+          }
+          sock.ping();
+          if (pingPayload) sock.send(pingPayload);
         }, pingEveryMs);
       }
     });
 
-    socket.on('message', (raw) => {
+    sock.on('pong', () => {
+      lastActivity = Date.now();
+    });
+
+    sock.on('message', (raw) => {
+      lastActivity = Date.now();
       try {
-        onMessage(raw, new Date(), socket);
+        onMessage(raw, new Date(), sock);
       } catch (err) {
         log.warn(`${name} message handler error: ${err.message}`);
       }
@@ -66,19 +92,26 @@ function makeWs({ name, url, onOpen, onMessage, pingEveryMs, pingPayload }) {
 
     const down = (why) => {
       if (pinger) clearInterval(pinger);
+      if (stopping) return;
       log.warn(`${name} down (${why}), reconnect in ${delay}ms`);
-      setTimeout(connect, delay);
+      timer = setTimeout(connect, delay);
       delay = Math.min(30000, delay * 2);
     };
 
-    socket.on('close', (code) => down(`close ${code}`));
-    socket.on('error', (err) => {
+    sock.on('close', (code) => down(`close ${code}`));
+    sock.on('error', (err) => {
       log.error(`${name} error: ${err.message}`);
-      socket.terminate();
+      sock.terminate();
     });
   }
 
   connect();
+  return {
+    close() {
+      clearTimeout(timer);
+      if (socket) socket.terminate();
+    }
+  };
 }
 
 // Feed definitions are collected here and only connected by startFeeds(), after
@@ -279,6 +312,8 @@ function handlePythParsed(parsed, receivedAt) {
   }
 }
 
+let pythAbort = null;
+
 async function pythStream() {
   if (!config.pythApiKey) {
     log.info('pyth: no PYTH_API_KEY set, skipping');
@@ -287,9 +322,13 @@ async function pythStream() {
   const qs = Object.keys(PYTH_FEEDS).map((id) => 'ids[]=' + id).join('&');
   const url = `https://hermes.pyth.network/v2/updates/price/stream?${qs}&parsed=true`;
   let backoff = 1000;
-  for (;;) {
+  while (!stopping) {
+    // Abort the request if the stream goes quiet (a hung connection never errors).
+    const ctrl = new AbortController();
+    pythAbort = ctrl;
+    let idle = setTimeout(() => ctrl.abort(), PYTH_IDLE_MS);
     try {
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${config.pythApiKey}` } });
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${config.pythApiKey}` }, signal: ctrl.signal });
       if (!res.ok) {
         log.warn(`pyth stream HTTP ${res.status}; retry in ${Math.max(backoff, 30000)}ms`);
         await new Promise((r) => setTimeout(r, Math.max(backoff, 30000)));
@@ -300,6 +339,8 @@ async function pythStream() {
       backoff = 1000;
       let buf = '';
       for await (const chunk of res.body) {
+        clearTimeout(idle);
+        idle = setTimeout(() => ctrl.abort(), PYTH_IDLE_MS);
         buf += Buffer.from(chunk).toString('utf8');
         let sep;
         while ((sep = buf.indexOf('\n\n')) >= 0) {
@@ -316,15 +357,17 @@ async function pythStream() {
           }
         }
       }
-      log.warn('pyth stream ended, reconnecting');
+      if (!stopping) log.warn('pyth stream ended, reconnecting');
     } catch (err) {
+      if (stopping) return;
       log.warn(`pyth stream error: ${err.message}; retry in ${backoff}ms`);
       await new Promise((r) => setTimeout(r, backoff));
       backoff = Math.min(300000, backoff * 2);
+    } finally {
+      clearTimeout(idle);
     }
   }
 }
-
 
 // ---------- 1 Hz sampling of mids and composite proxy ----------
 
@@ -364,7 +407,7 @@ async function clockSync() {
   const t0 = Date.now();
   let data;
   try {
-    const res = await fetch('https://api.exchange.coinbase.com/time');
+    const res = await fetch('https://api.exchange.coinbase.com/time', { signal: AbortSignal.timeout(10000) });
     if (!res.ok) return;
     data = await res.json();
   } catch {
@@ -382,39 +425,54 @@ async function clockSync() {
 
 // ---------- persistence ----------
 
-async function flush() {
-  const idx = indexBuf.splice(0);
-  const spot = spotBuf.splice(0);
-  try {
-    await db.batchInsert('index_ticks', ['source', 'ts', 'price', 'received_at', 'detail'], idx);
-    await db.batchInsert(
-      'spot_ticks',
-      ['exchange', 'trade_id', 'price', 'size', 'best_bid', 'best_ask', 'ts_venue', 'received_at'],
-      spot
-    );
-  } catch (err) {
-    log.error('flush failed, data dropped for this batch:', err.message);
-  }
-}
+// Each table flushes independently; rows that fail on a transient database
+// error stay buffered for the next flush instead of being dropped (db.flushBuffer).
+const flush = nonOverlapping('flush', async () => {
+  await db.flushBuffer(indexBuf, 'index_ticks', ['source', 'ts', 'price', 'received_at', 'detail']);
+  await db.flushBuffer(
+    spotBuf,
+    'spot_ticks',
+    ['exchange', 'trade_id', 'price', 'size', 'best_bid', 'best_ask', 'ts_venue', 'received_at']
+  );
+});
 
 function startFeeds() {
-  for (const spec of feedSpecs) makeWs(spec);
-  pythStream();
+  const handles = feedSpecs.map((spec) => makeWs(spec));
+  pythStream().catch((err) => log.error('pyth stream fatal', err.message));
+  return handles;
 }
 
 async function main() {
   await preflight('collector-prices');
   await db.ensurePartitions(1, 2);
-  startFeeds();
-  setInterval(sampleTick, 1000);
-  setInterval(flush, 1000);
-  setInterval(() => {
-    clockSync().catch((err) => log.error('clock sync error', err.message));
-  }, 60000);
-  setInterval(() => {
+  const feeds = startFeeds();
+
+  const timers = [];
+  const every = (fn, ms) => timers.push(setInterval(fn, ms));
+  const sync = nonOverlapping('clock sync', clockSync);
+
+  // On SIGINT/SIGTERM (PM2 stop/restart): stop reconnecting, flush what is
+  // buffered, close the pool. Unhandled rejections get the same treatment.
+  installShutdown({
+    name: 'collector-prices',
+    onShutdown: async () => {
+      stopping = true;
+      for (const t of timers) clearInterval(t);
+      for (const f of feeds) f.close();
+      if (pythAbort) pythAbort.abort();
+      await flush();
+      await flush(); // rows buffered while the first flush was in flight
+      await db.pool.end();
+    }
+  });
+
+  every(sampleTick, 1000);
+  every(flush, 1000);
+  every(sync, 60000);
+  every(() => {
     db.heartbeat('collector-prices', stats).catch((err) => log.error('heartbeat error', err.message));
   }, 10000);
-  setInterval(() => {
+  every(() => {
     db.ensurePartitions(0, 2).catch((err) => log.error('partition error', err.message));
   }, 3600000);
   log.info('collector-prices started');

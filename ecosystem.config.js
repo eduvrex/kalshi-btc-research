@@ -6,6 +6,7 @@ module.exports = {
       cwd: __dirname,
       max_restarts: 50,
       restart_delay: 5000,
+      kill_timeout: 8000, // let the shutdown hook flush buffers (see src/lib/lifecycle.js)
       max_memory_restart: '300M',
       out_file: 'logs/collector-kalshi.out.log',
       error_file: 'logs/collector-kalshi.err.log',
@@ -18,6 +19,7 @@ module.exports = {
       cwd: __dirname,
       max_restarts: 50,
       restart_delay: 5000,
+      kill_timeout: 8000, // let the shutdown hook flush buffers (see src/lib/lifecycle.js)
       max_memory_restart: '200M',
       out_file: 'logs/dislocation-monitor.out.log',
       error_file: 'logs/dislocation-monitor.err.log',
@@ -30,6 +32,7 @@ module.exports = {
       cwd: __dirname,
       max_restarts: 50,
       restart_delay: 5000,
+      kill_timeout: 8000, // let the shutdown hook flush buffers (see src/lib/lifecycle.js)
       max_memory_restart: '300M',
       out_file: 'logs/collector-prices.out.log',
       error_file: 'logs/collector-prices.err.log',

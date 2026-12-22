@@ -11,6 +11,8 @@ const db = require('../lib/db');
 const auth = require('../lib/kalshi-auth');
 const rest = require('../lib/kalshi-rest');
 const { preflight } = require('../lib/preflight');
+const OB = require('../lib/orderbook');
+const { installShutdown, nonOverlapping } = require('../lib/lifecycle');
 
 // ---------- state ----------
 
@@ -20,6 +22,8 @@ const subscribedTickers = new Set(); // tickers the server has acked
 const sids = {}; // channel -> sid
 let ws = null;
 let wsConnected = false;
+let stopping = false; // set on SIGINT/SIGTERM: no more reconnects
+let reconnectTimer = null;
 let cmdId = 1;
 let reconnectDelay = 1000;
 // The orderbook seq counter is per subscription (sid), shared across every
@@ -34,39 +38,14 @@ const tradeBuf = [];
 const snapBuf = [];
 
 // ---------- book maintenance ----------
-
-function emptyBook() {
-  // live=false until a fresh server snapshot builds the book; snapshotTick
-  // refuses to persist non-live books (gapped, or frozen across an outage).
-  return { yes: new Map(), no: new Map(), seq: null, dirty: true, live: false, lastSnapshotMs: 0 };
-}
-
-// Price strings have no guaranteed decimal width on the wire (doc examples mix
-// "0.0800" and "0.960"); normalize numerically so snapshot and delta keys meet.
-function pk(s) {
-  return Number(s).toFixed(4);
-}
-
-// Quantities are decimal strings; accumulate them as integer micro-contracts.
-// Accumulating doubles leaves ~1e-13 residue when a level empties, so the
-// `<= 0` delete never fires and phantom dust bids poison best-bid/mid/spread
-// (observed live 2026-08-28: top-of-book qty 5.68e-14, spread -0.23).
-function microQty(s) {
-  return Math.round(Number(s) * 1e6);
-}
+// The pure book logic (price keys, integer micro-contract quantities, snapshot
+// rows, top of book, sequence gaps) lives in src/lib/orderbook.js.
 
 function applySnapshot(msg, seq) {
   // Ignore snapshots for markets discovery no longer wants (a delete raced an
   // in-flight snapshot) — otherwise a zombie book leaks and persists forever.
   if (!activeTickers.has(msg.market_ticker)) return;
-  const book = emptyBook();
-  for (const [price, qty] of msg.yes_dollars_fp || []) book.yes.set(pk(price), microQty(qty));
-  for (const [price, qty] of msg.no_dollars_fp || []) book.no.set(pk(price), microQty(qty));
-  book.seq = seq;
-  book.dirty = true;
-  book.topDirty = true;
-  book.live = true;
-  books.set(msg.market_ticker, book);
+  books.set(msg.market_ticker, OB.bookFromSnapshot(msg, seq));
 }
 
 const darkSnapshotReqMs = new Map(); // ticker -> last get_snapshot request for a book-less market
@@ -86,12 +65,7 @@ function applyDelta(msg, seq, receivedAt) {
     return;
   }
   book.seq = seq;
-  const sideMap = msg.side === 'yes' ? book.yes : book.no;
-  const key = pk(msg.price_dollars);
-  const prev = sideMap.get(key) || 0;
-  const next = prev + microQty(msg.delta_fp);
-  if (next <= 0) sideMap.delete(key);
-  else sideMap.set(key, next);
+  OB.applyLevelDelta(book, msg.side, msg.price_dollars, msg.delta_fp);
   book.dirty = true;
   book.topDirty = true;
 
@@ -105,48 +79,6 @@ function applyDelta(msg, seq, receivedAt) {
     receivedAt
   ]);
   stats.deltas += 1;
-}
-
-function sortedLevels(map, descending) {
-  // Map values are integer micro-contracts; persist plain contract counts.
-  const arr = [...map.entries()].map(([p, q]) => [Number(p), q / 1e6]);
-  arr.sort((a, b) => (descending ? b[0] - a[0] : a[0] - b[0]));
-  return arr;
-}
-
-function buildSnapshotRow(ticker, book, now, forced) {
-  const yes = sortedLevels(book.yes, true);
-  const no = sortedLevels(book.no, true);
-  const bestYesBid = yes.length ? yes[0][0] : null;
-  const bestNoBid = no.length ? no[0][0] : null;
-  const bestYesAsk = bestNoBid !== null ? Number((1 - bestNoBid).toFixed(4)) : null;
-  let mid = null;
-  let spread = null;
-  if (bestYesBid !== null && bestYesAsk !== null) {
-    mid = Number(((bestYesBid + bestYesAsk) / 2).toFixed(4));
-    spread = Number((bestYesAsk - bestYesBid).toFixed(4));
-  }
-  let depthYes = null;
-  let depthNo = null;
-  if (mid !== null) {
-    depthYes = yes.filter(([p]) => p >= mid - 0.05).reduce((s, [, q]) => s + q, 0);
-    const noMid = 1 - mid;
-    depthNo = no.filter(([p]) => p >= noMid - 0.05).reduce((s, [, q]) => s + q, 0);
-  }
-  return [
-    ticker,
-    now,
-    book.seq,
-    forced,
-    JSON.stringify(yes),
-    JSON.stringify(no),
-    bestYesBid,
-    bestYesAsk,
-    mid,
-    spread,
-    depthYes,
-    depthNo
-  ];
 }
 
 // ---------- websocket ----------
@@ -229,7 +161,7 @@ function handleMessage(raw, receivedAt) {
       lastBookMsgMs = Date.now();
       livenessStrikes = 0;
       if (typeof data.seq === 'number') {
-        if (lastSeq !== null && data.seq !== lastSeq + 1) {
+        if (OB.isSeqGap(lastSeq, data.seq)) {
           stats.seqGaps += 1;
           log.warn(`sid seq gap: had ${lastSeq}, got ${data.seq}; invalidating all books, requesting snapshots`);
           for (const book of books.values()) book.live = false;
@@ -278,12 +210,31 @@ function handleMessage(raw, receivedAt) {
   }
 }
 
+function scheduleReconnect(why) {
+  if (stopping) return;
+  stats.reconnects += 1;
+  log.warn(`ws down (${why}), reconnecting in ${reconnectDelay}ms`);
+  reconnectTimer = setTimeout(connect, reconnectDelay);
+  reconnectDelay = Math.min(30000, reconnectDelay * 2);
+}
+
 function connect() {
-  const headers = auth.signHeaders('GET', config.kalshi.wsSignPath);
-  ws = new WebSocket(config.kalshi.ws, { headers });
+  if (stopping) return;
+  let sock;
+  try {
+    // Signing reads the key file; a failure here must back off and retry, not
+    // crash the process from inside a timer.
+    const headers = auth.signHeaders('GET', config.kalshi.wsSignPath);
+    sock = new WebSocket(config.kalshi.ws, { headers });
+  } catch (err) {
+    log.error('ws connect failed before opening:', err.message);
+    scheduleReconnect('connect error');
+    return;
+  }
+  ws = sock;
   let pongSeen = Date.now();
 
-  ws.on('open', () => {
+  sock.on('open', () => {
     wsConnected = true;
     reconnectDelay = 1000;
     pongSeen = Date.now();
@@ -296,16 +247,23 @@ function connect() {
     subscribe([...activeTickers]);
   });
 
-  ws.on('message', (raw) => handleMessage(raw, new Date()));
-  ws.on('pong', () => {
+  sock.on('message', (raw) => {
+    // One malformed message must not take the collector down.
+    try {
+      handleMessage(raw, new Date());
+    } catch (err) {
+      log.error('ws message handler error:', err.message);
+    }
+  });
+  sock.on('pong', () => {
     pongSeen = Date.now();
   });
 
   const pinger = setInterval(() => {
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    if (sock.readyState !== WebSocket.OPEN) return;
     if (Date.now() - pongSeen > 30000) {
       log.warn('no pong in 30s, terminating socket');
-      ws.terminate();
+      sock.terminate();
       return;
     }
     // Data-liveness watchdog: the transport answering pongs proves nothing
@@ -320,31 +278,28 @@ function connect() {
         requestSnapshot([...activeTickers]);
       } else {
         log.warn('book stream silent (or never subscribed), terminating for re-bootstrap');
-        ws.terminate();
+        sock.terminate();
         return;
       }
     }
-    ws.ping();
+    sock.ping();
   }, 10000);
 
   const onDown = (why) => {
     clearInterval(pinger);
-    if (!wsConnected && ws === null) return;
+    if (ws !== sock) return; // a newer socket already replaced this one
     wsConnected = false;
     ws = null;
     // Books are frozen at pre-disconnect state; forbid persisting them until
     // fresh snapshots arrive, or the outage would be recorded as a quiet book.
     for (const book of books.values()) book.live = false;
-    stats.reconnects += 1;
-    log.warn(`ws down (${why}), reconnecting in ${reconnectDelay}ms`);
-    setTimeout(connect, reconnectDelay);
-    reconnectDelay = Math.min(30000, reconnectDelay * 2);
+    scheduleReconnect(why);
   };
 
-  ws.on('close', (code) => onDown(`close ${code}`));
-  ws.on('error', (err) => {
+  sock.on('close', (code) => onDown(`close ${code}`));
+  sock.on('error', (err) => {
     log.error('ws error', err.message);
-    if (ws) ws.terminate();
+    sock.terminate();
   });
 }
 
@@ -449,23 +404,12 @@ async function refreshSettlements() {
 
 const lastTop = new Map(); // ticker -> "bid|ask"
 
-function bestOf(map, pick) {
-  let best = null;
-  for (const k of map.keys()) {
-    const p = Number(k);
-    if (best === null || pick(p, best)) best = p;
-  }
-  return best;
-}
-
 function topTick() {
   const changed = [];
   for (const [ticker, book] of books) {
     if (!book.live || !book.topDirty) continue;
     book.topDirty = false;
-    const bid = bestOf(book.yes, (p, b) => p > b);
-    const noBid = bestOf(book.no, (p, b) => p > b);
-    const ask = noBid === null ? null : Number((1 - noBid).toFixed(4));
+    const { bid, ask } = OB.topOfBook(book);
     const key = bid + '|' + ask;
     if (lastTop.get(ticker) === key) continue;
     lastTop.set(ticker, key);
@@ -486,39 +430,35 @@ function snapshotTick() {
     if (!book.live) continue; // gapped or disconnected: state unknown, do not persist
     const stale = nowMs - book.lastSnapshotMs >= config.forceSnapshotEveryMs;
     if (!book.dirty && !stale) continue;
-    snapBuf.push(buildSnapshotRow(ticker, book, now, !book.dirty && stale));
+    snapBuf.push(OB.buildSnapshotRow(ticker, book, now, !book.dirty && stale));
     book.dirty = false;
     book.lastSnapshotMs = nowMs;
     stats.snapshots += 1;
   }
 }
 
-async function flush() {
-  const deltas = deltaBuf.splice(0);
-  const trades = tradeBuf.splice(0);
-  const snaps = snapBuf.splice(0);
-  try {
-    await db.batchInsert(
-      'kalshi_book_deltas',
-      ['market_ticker', 'seq', 'side', 'price', 'delta', 'ts_venue', 'received_at'],
-      deltas
-    );
-    await db.batchInsert(
-      'kalshi_trades',
-      ['trade_id', 'market_ticker', 'yes_price', 'no_price', 'count', 'taker_side', 'ts_venue', 'received_at', 'source', 'raw'],
-      trades,
-      'ON CONFLICT (trade_id) DO NOTHING'
-    );
-    await db.batchInsert(
-      'kalshi_book_snapshots',
-      ['market_ticker', 'ts', 'seq', 'forced', 'yes_bids', 'no_bids', 'best_yes_bid', 'best_yes_ask', 'mid', 'spread', 'depth_yes_5c', 'depth_no_5c'],
-      snaps,
-      'ON CONFLICT (market_ticker, ts) DO NOTHING'
-    );
-  } catch (err) {
-    log.error('flush failed, data dropped for this batch:', err.message);
-  }
-}
+// Each table flushes independently; rows that fail on a transient database
+// error (restart, connection reset) stay buffered and are retried next time
+// instead of being dropped. See db.flushBuffer.
+const flush = nonOverlapping('flush', async () => {
+  await db.flushBuffer(
+    deltaBuf,
+    'kalshi_book_deltas',
+    ['market_ticker', 'seq', 'side', 'price', 'delta', 'ts_venue', 'received_at']
+  );
+  await db.flushBuffer(
+    tradeBuf,
+    'kalshi_trades',
+    ['trade_id', 'market_ticker', 'yes_price', 'no_price', 'count', 'taker_side', 'ts_venue', 'received_at', 'source', 'raw'],
+    'ON CONFLICT (trade_id) DO NOTHING'
+  );
+  await db.flushBuffer(
+    snapBuf,
+    'kalshi_book_snapshots',
+    ['market_ticker', 'ts', 'seq', 'forced', 'yes_bids', 'no_bids', 'best_yes_bid', 'best_yes_ask', 'mid', 'spread', 'depth_yes_5c', 'depth_no_5c'],
+    'ON CONFLICT (market_ticker, ts) DO NOTHING'
+  );
+});
 
 // ---------- main ----------
 
@@ -528,22 +468,39 @@ async function main() {
   await preflight('collector-kalshi', { kalshi: true });
   await db.ensurePartitions(1, 2);
   await discoverMarkets();
+
+  const timers = [];
+  const every = (fn, ms) => timers.push(setInterval(fn, ms));
+  const discovery = nonOverlapping('discovery loop', discoverMarkets);
+  const settlements = nonOverlapping('settlement loop', refreshSettlements);
+
+  // On SIGINT/SIGTERM (PM2 stop/restart): stop reconnecting, flush what is
+  // buffered, close the pool. Unhandled rejections get the same treatment.
+  installShutdown({
+    name: 'collector-kalshi',
+    onShutdown: async () => {
+      stopping = true;
+      for (const t of timers) clearInterval(t);
+      clearTimeout(reconnectTimer);
+      if (ws) ws.terminate();
+      await flush();
+      await flush(); // rows buffered while the first flush was in flight
+      await db.pool.end();
+    }
+  });
+
   connect();
 
-  setInterval(snapshotTick, config.snapshotIntervalMs);
-  setInterval(topTick, 200);
-  setInterval(flush, 500);
-  setInterval(() => {
-    discoverMarkets().catch((err) => log.error('discovery loop error', err.message));
-  }, config.discoveryIntervalMs);
-  setInterval(() => {
-    refreshSettlements().catch((err) => log.error('settlement loop error', err.message));
-  }, 60000);
-  setInterval(() => {
+  every(snapshotTick, config.snapshotIntervalMs);
+  every(topTick, 200);
+  every(flush, 500);
+  every(discovery, config.discoveryIntervalMs);
+  every(settlements, 60000);
+  every(() => {
     db.heartbeat('collector-kalshi', { ...stats, active: activeTickers.size, connected: wsConnected })
       .catch((err) => log.error('heartbeat error', err.message));
   }, 10000);
-  setInterval(() => {
+  every(() => {
     db.ensurePartitions(0, 2).catch((err) => log.error('partition error', err.message));
   }, 3600000);
 
