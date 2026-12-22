@@ -67,7 +67,7 @@ for (const [re, what] of FORBIDDEN) {
   const eco = require('../ecosystem.config.js');
   check('every PM2 app script exists', eco.apps.every((a) => fs.existsSync(path.join(ROOT, a.script))));
   const pkg = require('../package.json');
-  const targets = Object.values(pkg.scripts).map((c) => (c.match(/node\s+(\S+)/) || [])[1]).filter(Boolean);
+  const targets = Object.values(pkg.scripts).map((c) => (c.match(/^node\s+(\S+\.js)/) || [])[1]).filter(Boolean);
   check('every npm script target exists', targets.every((t) => fs.existsSync(path.join(ROOT, t))), targets.join(' '));
   check('npm test runs the whole suite', pkg.scripts.test === 'node test/run.js');
   check('Node 20+ is declared (global fetch, AbortSignal.timeout)', pkg.engines && /20/.test(pkg.engines.node));

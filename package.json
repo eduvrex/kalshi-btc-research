@@ -16,6 +16,7 @@
     "calibration:conditional": "node src/research/conditional-calibration.js",
     "monitor": "node src/research/live-dislocation-monitor.js",
     "test": "node test/run.js",
+    "check": "git ls-files '*.js' | xargs -n 1 node --check",
     "report": "node src/report/data-quality.js",
     "collector:kalshi": "node src/collectors/collector-kalshi.js",
     "collector:prices": "node src/collectors/collector-prices.js"

@@ -24,6 +24,12 @@ At **1-minute granularity**, every hypothesis tested came back efficient once it
 
 Effects that last only seconds can't be seen in 1-minute candles. The live order-book capture, the dislocation monitor, and the paper desk are there to measure that regime.
 
+## Screenshot
+
+![Strike vs Settle board: 95 fifteen-minute Bitcoin windows over 24 hours, 43 settled YES and 52 NO, with the official settlement path charted](docs/kalshi-strike-board.jpg)
+
+*A dashboard built from captured data: Kalshi's official settlement value for each `KXBTC15M` window over 24 hours, with the previous window's settlement as its strike (each dot is one window; green settled YES, red settled NO). This is a static snapshot, [`reports/strike-settle-board.html`](reports/strike-settle-board.html); the live view is served by `src/report/live-board.js`.*
+
 ## Architecture
 
 ```mermaid
@@ -110,10 +116,13 @@ src/collectors/   live WebSocket collectors (Kalshi books/trades; exchange + rel
 src/backfill/     resumable historical backfills (Kalshi; Coinbase/Kraken spot history)
 src/research/     studies, fair-value models (analytic + Monte Carlo), dislocation monitor, paper engine
 src/report/       data-quality report and the live board (HTTP + SSE) with paper desk and rules pages
-src/lib/          config, pg pool + partition management, Kalshi auth/REST helpers, logging
+src/lib/          config + startup checks, pg pool/partitions/buffered inserts, Kalshi auth/REST helpers,
+                  pure helpers (fees, scoring, time windows, order book, paper-fill rules), shutdown, logging
 db/schema.sql     full schema
 scripts/          migrate, dashboard snapshot builder, retention/archival, status pings
-test/             math tests (fee table, normal CDF/quantiles, Wilson CI, calibration engine, effective-horizon variance)
+test/             unit tests (see Tests): no database, network or credentials needed
+docs/             dashboard screenshot
+.github/          CI workflow (Node 20: npm ci, syntax check, npm test)
 reports/          generated study reports and two static dashboard snapshots
 lessons/          one-page post-mortems of API quirks, data pitfalls and methodology mistakes
 NOTES.md          verified API facts (Kalshi, BRTI, Polymarket, Pyth) with sources
@@ -147,15 +156,30 @@ cp .env.example .env
 npm run migrate
 ```
 
-Every environment variable is listed with a one-line description in [`.env.example`](.env.example).
+Every environment variable is listed with a one-line description in [`.env.example`](.env.example). Each program checks its settings before doing anything else and, if one is missing or invalid, exits with a message naming the variable (for example `PGUSER`, a Kalshi key file that is not found, or `SNAPSHOT_INTERVAL_MS=fast`). It also explains the usual PostgreSQL connection errors (server down, wrong password, missing database or tables). Secret values are never printed.
 
 ### Tests
 
 ```bash
-npm test
+npm test                 # the whole suite
+node test/run.js fees    # only test files whose name contains "fees"
+npm run check            # node --check on every JavaScript file (what CI also runs)
 ```
 
-Runs `test/math.test.js`: 29 checks. It needs no database or network. The fee function is checked against **all 21 rows** of Kalshi's published fee table, not a sample. A spot check once missed a floating-point ceiling bug; see [lessons/float-ceiling-fee-bug.md](lessons/float-ceiling-fee-bug.md).
+[`test/run.js`](test/run.js) runs every `test/*.test.js` in its own process: **645 checks in 15 files**, a few seconds, with no database, network or credentials (synthetic data and fake query functions only). CI runs the same thing on every push and pull request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml): Node 20, `npm ci`, `node --check` on every JavaScript file, `npm test`).
+
+| Test file | What it pins down |
+| --- | --- |
+| `math.test.js` | Fee vs **all 21 rows** of Kalshi's published fee table, normal CDF/quantiles, Wilson CI, the calibration engine on synthetic data, effective-horizon variance. See [lessons/float-ceiling-fee-bug.md](lessons/float-ceiling-fee-bug.md) for why the whole table is checked |
+| `fees.test.js` | Whole-order fee rounding (a 1-lot pays the 1¢ minimum), YES/NO symmetry, amortised per-contract fees, the float-ceiling traps |
+| `windows.test.js` | The 60-second settlement average over `[close-60s, close)`, 15-minute windows, effective horizon, composite and realized sigma, UTC day keys and daily partitions under US daylight-saving changes (run under five host time zones) |
+| `calibration.test.js` | Price/time bucket boundaries, the per-candle accumulator, Wilson/z cells, Brier, log loss, drawdown and t-stats, clustering by market |
+| `backtest.test.js` | Look-ahead-free fills: decide at minute *t*, fill at the next minute's opening quote with the exact fee, one trade per market, outcomes and later rows never influence a decision; day split; logistic fit; dip, prefix-quote and lead-lag rules |
+| `dataset.test.js` | Model rows (quote at *t*, fill quote from the next candle), settlement screens, path statistics and prefix rows, freshness rules, Monte Carlo fair value vs the analytic one |
+| `config.test.js`, `env.test.js`, `startup.test.js` | Environment parsing and validation, agreement with `.env.example`, key-file checks, and that every entry point refuses to start on a missing setting without connecting to anything |
+| `db.test.js` | Insert chunking under the 65535-parameter limit, which database failures are retried, re-queueing unwritten rows, market-row mapping, partitions, backoff |
+| `orderbook.test.js`, `lifecycle.test.js` | Order-book maintenance (integer quantities, no float dust, sequence gaps), graceful shutdown and unhandled-rejection handling |
+| `paper.test.js`, `auth.test.js`, `guardrails.test.js` | Paper-desk fill rules, the websocket request signature, and a source scan that enforces the "no order placement" rule below |
 
 ### Historical research pipeline (no Kalshi key needed)
 
@@ -180,13 +204,15 @@ Each study writes a dated Markdown report to `reports/`.
 ```bash
 mkdir -p logs
 pm2 start ecosystem.config.js    # collector-kalshi, collector-prices, dislocation-monitor
-pm2 start src/report/live-board.js --name live-board
-pm2 start src/research/paper-engine.js --name paper-engine
+pm2 start src/report/live-board.js --name live-board --kill-timeout 8000
+pm2 start src/research/paper-engine.js --name paper-engine --kill-timeout 8000
 pm2 save
 npm run report -- 24             # data-quality report over the last 24h
 ```
 
 The live board serves on `http://127.0.0.1:8791` by default (`LIVE_BOARD_HOST` / `LIVE_BOARD_PORT`). It has a live window view with rendered formulas, the paper desk at `/paper`, and strategy rules at `/rules`. Top-of-book changes are pushed from the collector through `pg_notify` and relayed to the browser over Server-Sent Events.
+
+**Shutdown and outages.** On `SIGINT`/`SIGTERM` (`pm2 stop` or `restart`) the collectors stop reconnecting, flush their buffered rows and close the pool before exiting; `--kill-timeout 8000` (set in `ecosystem.config.js`) gives them time to do so. If PostgreSQL is briefly unavailable, rows that failed to insert stay buffered (capped at 200k rows per table, oldest dropped first) and are retried instead of being dropped. A feed that goes silent without closing is reconnected after 60 seconds.
 
 **Storage.** Full-depth capture writes several GB per day. `scripts/retention.sql` prunes aged partitions. `scripts/setup-archive.sh` and `scripts/archive-partitions.sql` move cold partitions to a PostgreSQL tablespace on an external drive instead, so nothing is lost. `scripts/retention-loop.sh` runs whichever applies every 6 hours.
 
@@ -213,7 +239,7 @@ The live board serves on `http://127.0.0.1:8791` by default (`LIVE_BOARD_HOST` /
 
 ## Guardrails
 
-- **No live trading code.** The paper engine and dashboards only read market data and write simulated records.
+- **No live trading code.** The paper engine and dashboards only read market data and write simulated records. `test/guardrails.test.js` enforces it by scanning the source: no order or portfolio endpoints, requests only ever signed for `GET`, every outbound `POST` goes to the optional ntfy.sh notifier, and no key material in the tree.
 - **No market manipulation.** The project measures and models settlement-index behavior. It never trades the underlying to influence a settlement.
 - **Secrets stay out of the tree.** Credentials come from `.env` (ignored by git), and the Kalshi private key is referenced by path only.
 
