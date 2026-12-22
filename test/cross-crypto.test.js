@@ -7,6 +7,9 @@ const { check, near, finish } = require('./helpers');
 const { simulateData } = require('../src/research/cross-crypto/simulate');
 const D = require('../src/research/cross-crypto/data');
 const T = require('../src/research/cross-crypto/tests');
+const { marketRow } = require('../src/research/cross-crypto/fetch');
+const { stragglers } = require('../src/research/cross-crypto/followup');
+const { mismatched } = require('../src/research/cross-crypto/stress');
 
 const at = (iso) => Date.parse(iso) / 1000;
 const quick = { draws: 200 };
@@ -17,6 +20,12 @@ check('9:00 to 17:00 New York on a weekday is business time (winter clock)',
   !D.isBusinessTime(at('2026-12-08T13:59:59Z')) && !D.isBusinessTime(at('2026-12-08T22:00:00Z')));
 check('the hours follow the summer clock before 1 November', D.isBusinessTime(at('2026-10-06T13:00:00Z')) && !D.isBusinessTime(at('2026-10-06T21:00:00Z')));
 check('weekends and Thanksgiving are after hours', !D.isBusinessTime(at('2026-12-12T16:00:00Z')) && !D.isBusinessTime(at('2026-11-26T16:00:00Z')));
+
+// --- download ----------------------------------------------------------------------------------------
+{
+  const row = marketRow({ ticker: 'KXBTC15M-X', open_time: '2026-08-28T11:45:00Z', close_time: '2026-08-28T12:00:00Z', floor_strike: 79622.71, expiration_value: '79,604.96', result: 'no', volume_fp: '1252452.87', open_interest_fp: '0.00' });
+  check('a settlement written with a thousands comma stays one column', row.length === 8 && row.join(',').split(',').length === 8 && Number(row[4]) === 79604.96 && row[5] === 0);
+}
 
 // --- quotes ------------------------------------------------------------------------------------------
 const quote = (bid, ask) => ({ yes: 1, bid: [undefined, bid], ask: [undefined, ask], volume: [] });
@@ -76,6 +85,28 @@ check('Holm correction matches a worked example', T.holm([0.01, 0.04, 0.03, 0.00
   check('frozen settings give the same result on the same data', first.results.P3.value === again.results.P3.value && first.results.P5.value === again.results.P5.value);
   const doubled = { model: first.frozen.model.map((m) => ({ beta: 0, scale: m.scale })), cuts: first.frozen.cuts };
   check('frozen settings are really used', T.runPrimary(data, doubled, quick).results.P3.value !== first.results.P3.value);
+}
+
+// --- follow-up tests -----------------------------------------------------------------------------------
+{
+  const fair = Array.from({ length: 10 }, (_, s) => simulateData({ days: 30, seed: 900 + s }));
+  const pushed = Array.from({ length: 10 }, (_, s) => simulateData({ days: 30, seed: 950 + s, pushes: 0.05 }));
+  const mean = (list) => list.reduce((sum, v) => sum + v, 0) / list.length;
+  const spikes = (d) => T.fadingSpikes([{ data: d, own: T.ownMoves(d) }], { ...quick, size: 3 });
+  check('fair markets: the final minute has no extra fading spikes', Math.abs(mean(fair.map((d) => spikes(d).value)) - 1) < 0.35, mean(fair.map((d) => spikes(d).value)).toFixed(2));
+  check('planted pushes in about 1 market in 200 stand out as fading spikes', pushed.every((d) => spikes(d).z > 1.96));
+  const line = fair.map((d) => T.acrossTheLine(T.alignedMargins(d), quick).value);
+  check('fair markets: no pile-up just across the line', Math.abs(mean(line)) < 0.03, mean(line).toFixed(3));
+  const margins = T.alignedMargins(fair[0]);
+  const shoved = margins.map((m, k) => (m.margin > 0 && m.margin < 0.25 && k % 4 === 0 ? { ...m, margin: -m.margin / 2 } : m));
+  check('coins nudged just across the line are caught', T.acrossTheLine(shoved, quick).z < -3);
+  const joined = stragglers(fair.map((data) => ({ data })));
+  check('fair markets: the straggler joins the group as often as priced', Math.abs(joined.z) < 3, `${(joined.value * 100).toFixed(2)} points`);
+}
+{
+  const data = simulateData({ days: 20, seed: 8 });
+  const mixed = mismatched(data);
+  check('pairing coins with other windows removes the link', Math.abs(mixed.value) < 0.05 && mixed.allSame < 0.02, mixed.value.toFixed(3));
 }
 
 finish();

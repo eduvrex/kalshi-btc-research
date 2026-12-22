@@ -2,12 +2,13 @@
 
 // The follow-up tests from PLAN.md: F1 (finishing just across the line), F2 (spikes that fade) and F3
 // (overpaying for the straggler), plus the descriptive comparison of hours.
-// Usage: node src/research/cross-crypto/followup.js
+// Usage: node src/research/cross-crypto/followup.js [confirm]
+//   confirm   runs F3 once on 1 September to 1 November, after fetch.js archive has finished
 
 const fs = require('fs');
 const path = require('path');
 const T = require('./tests');
-const { loadSettlements, midAt } = require('./data');
+const { loadData, loadSettlements, midAt } = require('./data');
 const { loadPeriod } = require('./run');
 
 const FROZEN = path.join(__dirname, 'frozen.json');
@@ -95,11 +96,20 @@ function followup() {
   return { line, spikes, straggler, hours: describeHours(sets) };
 }
 
-module.exports = { followup };
+// The one confirmation run of F3, on quotes nobody had looked at.
+const confirmStraggler = () => stragglers([{ data: loadData({ from: '2026-09-01', to: '2026-11-02' }) }]);
 
-if (require.main === module) {
-  const { line, spikes, straggler, hours } = followup();
+module.exports = { followup, confirmStraggler, stragglers };
+
+function main() {
   const show = (label, r, extra) => console.log(`  ${label.padEnd(24)} ${r.value.toFixed(3).padStart(7)}  [${r.low.toFixed(3)}, ${r.high.toFixed(3)}]  z ${r.z.toFixed(1).padStart(5)}  could detect ${r.detectable.toFixed(3)}  ${extra}`);
+  if (process.argv[2] === 'confirm') {
+    const r = confirmStraggler();
+    console.log('\nF3 on unseen data, 1 September to 1 November (fair = 0, thesis = negative)');
+    show('confirmation', r, `joined ${(r.joined * 100).toFixed(1)}%, priced ${(r.price * 100).toFixed(1)}%, ${r.markets} markets, ${r.days} days`);
+    return;
+  }
+  const { line, spikes, straggler, hours } = followup();
   console.log('\nF1 finishing just across the line (fair = 0, thesis = negative)');
   for (const [label, r] of Object.entries(line)) show(label, r, `right side ${r.right}, wrong side ${r.wrong}, ${r.markets} markets`);
   console.log('\nF2 fading spikes, final minute over ordinary minutes (fair = 1, thesis = above 1)');
@@ -109,3 +119,5 @@ if (require.main === module) {
   console.log('\nHours compared (medians per market, without Bitcoin)');
   for (const [label, h] of Object.entries(hours)) console.log(`  ${label.padEnd(16)} ${Math.round(h.volume)} contracts, spread ${(h.spread * 100).toFixed(1)} cents, lone flips ${(h.flipRate * 100).toFixed(2)}% of ${h.setups} set-ups (priced ${(h.pricedRate * 100).toFixed(2)}%)`);
 }
+
+if (require.main === module) main();

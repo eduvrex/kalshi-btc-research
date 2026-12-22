@@ -56,6 +56,13 @@ function writeRows(name, header, rows) {
   fs.renameSync(temporary, file(name));
 }
 
+// A few settlements come back with a thousands separator ("79,604.96"), which would split the column.
+const plain = (value) => String(value ?? '').replaceAll(',', '');
+
+function marketRow(m) {
+  return [m.ticker, seconds(m.open_time), seconds(m.close_time), plain(m.floor_strike), plain(m.expiration_value), m.result === 'yes' ? 1 : 0, plain(m.volume_fp), plain(m.open_interest_fp)];
+}
+
 async function fetchMarkets(coin) {
   const series = `KX${coin}15M`;
   const seen = new Map();
@@ -65,7 +72,7 @@ async function fetchMarkets(coin) {
       const page = await get(cursor ? `${base}&cursor=${encodeURIComponent(cursor)}` : base);
       for (const m of page.markets || []) {
         if (m.result !== 'yes' && m.result !== 'no') continue;
-        seen.set(m.ticker, [m.ticker, seconds(m.open_time), seconds(m.close_time), m.floor_strike ?? '', m.expiration_value ?? '', m.result === 'yes' ? 1 : 0, m.volume_fp ?? '', m.open_interest_fp ?? '']);
+        seen.set(m.ticker, marketRow(m));
       }
       cursor = page.markets && page.markets.length ? page.cursor : '';
     } while (cursor);
@@ -214,7 +221,7 @@ async function main() {
   else await pool(coins, step === 'spot' ? 1 : 3, (coin) => steps[step](coin, from, to));
 }
 
-module.exports = { COINS, DATA, DAY, readRows, stragglerWindows };
+module.exports = { COINS, DATA, DAY, readRows, marketRow, stragglerWindows };
 
 if (require.main === module) {
   main().catch((err) => {
