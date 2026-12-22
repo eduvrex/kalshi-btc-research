@@ -108,3 +108,10 @@ exist because P2 and P3 can only see pushes that are fairly common. Both are rep
   than 1. Data: Coinbase, 2 November to 21 December.
 
 Both are first run on simulated markets with and without pushes.
+
+- **F3, overpaying for the straggler.** Written down after F1 and F2 were run and before F3 was. If people are fooled
+  into thinking the coins will finish together, they overpay for the coin that is still undecided. With 3 minutes left,
+  at least 6 of the other 8 coins at 70¢ or more on one side and this coin between 30¢ and 70¢: how often it finishes
+  with the group, minus the price of that. 0 if fair, **negative if people overpay**. November and December, together
+  and apart, thin and after-hours windows.
+- **Descriptive, not a test:** contracts traded, spread and share of lone flips, after hours and in business hours.
