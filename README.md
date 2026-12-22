@@ -1,8 +1,40 @@
-# Kalshi BTC short-duration market research
+# Did the odds match the outcomes?
 
-A data-collection and research system for [Kalshi](https://kalshi.com)'s 15-minute and hourly Bitcoin prediction markets. It captures live order books and index inputs, backfills everything the venues expose historically, stores it all in PostgreSQL, and runs statistical studies that ask one question from several angles: **do quoted prices match what actually happens?**
+Kalshi runs markets on whether Bitcoin will finish the next 15 minutes higher than it started. A contract priced at 30¢ says there is a 30% chance. This project collected the prices and the results, and checked.
+
+**They matched to within 3 percentage points.** And the one gap that looked like free money turned out to be a mistake in how it was measured.
+
+![Quoted price against how often it came true, for 13 price ranges. Every dot is within 3 points of the diagonal.](docs/calibration.svg)
+
+## The gap that was never there
+
+Contracts that dipped to 15¢ or less near the end were quoted at 4.8¢ on average and won 6.7% of the time. That is 4.7 standard errors from fair, with each market counted once. It looked like an edge.
+
+Then I tried to buy it. At the first price a trader could act on, those contracts cost 6.8¢, which is what they were worth. With the spread and the exchange's fee, buying them lost 10% of the money put at risk.
+
+To see where the gap came from, I simulated markets where every price is exactly right, so no edge can exist, and ran the same test on them. **It "found" the same edge in 96% of the simulated datasets.**
+
+![Real and simulated fair markets side by side. In both, the average quote sits below the win rate and the first tradable quote matches it.](docs/phantom-edge.svg)
+
+The cause is the averaging. A contract that recovers leaves the cheap sample, and one that keeps falling stays in it, so the average is lower than any price a trader was first offered. The rule I took from it: a pattern counts only once it is restated as a price someone could have paid.
+
+### Try it yourself
+
+This runs right after cloning. It needs Node.js 20 or newer, and no database, API key or install:
+
+```bash
+git clone https://github.com/eduvrex/kalshi-btc-research.git
+cd kalshi-btc-research
+npm run demo
+```
+
+It takes a few seconds and prints the simulated and real numbers next to each other. The simulation ([`src/research/phantom-edge.js`](src/research/phantom-edge.js)) runs the same trading rule and statistics as the study, not a copy of them.
 
 > **Research and paper trading only. Not financial advice.** Nothing in this repository places, modifies, or cancels real orders. There is no order-placement code. The "paper desk" simulates fills against captured market data.
+
+## What's here
+
+A data-collection and research system for [Kalshi](https://kalshi.com)'s 15-minute and hourly Bitcoin prediction markets. It captures live order books and index inputs, backfills everything the venues expose historically, stores it all in PostgreSQL, and runs the statistical studies.
 
 ## Why
 
@@ -10,14 +42,14 @@ Kalshi's `KXBTC15M` contracts ask "will BTC be higher at the end of this 15-minu
 
 The project treats "the market misprices X" as a hypothesis to falsify. Every candidate effect has to survive four steps: calibration against realized outcomes, clustering by market, a look-ahead-free fill-level backtest with Kalshi's exact fee schedule, and out-of-sample evaluation. A clean negative result counts as a finding.
 
-## What the studies found (so far)
+## Every study so far
 
 At **1-minute granularity**, every hypothesis tested came back efficient once it was restated as an executable trade:
 
 | Study | Question | Result | Report |
 | --- | --- | --- | --- |
 | Calibration grid | Do contracts quoted at X% resolve YES X% of the time (by series, price bucket, time-to-expiry, hour)? | Commodity tail claim flat per market. The grid's two Bonferroni-flagged favorite-side cells vanish once clustered by market. One BTC cell (+4.7z clustered) went on to the dip backtest | [calibration](reports/calibration-2026-08-28.md), [clustered addendum](reports/calibration-addendum-clustered-2026-08-28.md) |
-| Dip backtest | Does a +4.7z clustered calibration gap on cheap BTC contracts survive real fills? | No. At the first tradeable touch the market is priced correctly; the gap only existed against an *average* quote | [dip-backtest](reports/dip-backtest-2026-08-28.md), [lesson](lessons/average-quote-conditioning-artifact.md) |
+| Dip backtest | Does a +4.7z clustered calibration gap on cheap BTC contracts survive real fills? | No. At the first tradeable touch the market is priced correctly; the gap only existed against an *average* quote | [dip-backtest](reports/dip-backtest-2026-08-28.md), [lesson](lessons/average-quote-conditioning-artifact.md), `npm run demo` |
 | Conditional calibration | When the index proxy is above the strike but the book is below 50¢, who is right? | The book. In every credible z-bucket, realized outcomes track the quoted mid, not the index model | [conditional-calibration](reports/conditional-calibration-2026-08-29.md) |
 | Fair-value model + backtest | Does a logistic fair-value model on normalized distance-to-strike beat the market out of sample? | No. Market mid has lower Brier score (0.1631 vs 0.1663); the threshold sweep is flat after fees | [backtest-v0](reports/backtest-v0-2026-08-29.md) |
 | Path analysis + prefix-quote study | Does the market misprice "path states" (time spent above the strike, hover distance)? | No. Quoted ≈ realized in all 20 cells; trading an empirical lookup against the quote loses about 10% on risk out of sample | [path-analysis](reports/path-analysis-2026-08-28.md), [prefix-quote](reports/prefix-quote-study-2026-08-28.md) |
@@ -114,14 +146,16 @@ Defined in [`db/schema.sql`](db/schema.sql) and applied by `scripts/migrate.js`.
 ```
 src/collectors/   live WebSocket collectors (Kalshi books/trades; exchange + relay price feeds)
 src/backfill/     resumable historical backfills (Kalshi; Coinbase/Kraken spot history)
-src/research/     studies, fair-value models (analytic + Monte Carlo), dislocation monitor, paper engine
+src/research/     studies, the fair-market demo, fair-value models (analytic + Monte Carlo), dislocation
+                  monitor, paper engine
 src/report/       data-quality report and the live board (HTTP + SSE) with paper desk and rules pages
 src/lib/          config + startup checks, pg pool/partitions/buffered inserts, Kalshi auth/REST helpers,
-                  pure helpers (fees, scoring, time windows, order book, paper-fill rules), shutdown, logging
+                  pure helpers (fees, statistics, the dip rule, time windows, order book, paper-fill
+                  rules), shutdown, logging
 db/schema.sql     full schema
-scripts/          migrate, dashboard snapshot builder, retention/archival, status pings
+scripts/          migrate, README figures, dashboard snapshot builder, retention/archival, status pings
 test/             unit tests (see Tests): no database, network or credentials needed
-docs/             dashboard screenshot
+docs/             README figures and dashboard screenshot
 .github/          CI workflow (Node 20: npm ci, syntax check, npm test)
 reports/          generated study reports and two static dashboard snapshots
 lessons/          one-page post-mortems of API quirks, data pitfalls and methodology mistakes
@@ -166,7 +200,7 @@ node test/run.js fees    # only test files whose name contains "fees"
 npm run check            # node --check on every JavaScript file (what CI also runs)
 ```
 
-[`test/run.js`](test/run.js) runs every `test/*.test.js` in its own process: **645 checks in 15 files**, a few seconds, with no database, network or credentials (synthetic data and fake query functions only). CI runs the same thing on every push and pull request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml): Node 20, `npm ci`, `node --check` on every JavaScript file, `npm test`).
+[`test/run.js`](test/run.js) runs every `test/*.test.js` in its own process: **661 checks in 16 files**, a few seconds, with no database, network or credentials (synthetic data and fake query functions only). CI runs the same thing on every push and pull request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml): Node 20, `npm ci`, `node --check` on every JavaScript file, `npm test`).
 
 | Test file | What it pins down |
 | --- | --- |
@@ -175,6 +209,7 @@ npm run check            # node --check on every JavaScript file (what CI also r
 | `windows.test.js` | The 60-second settlement average over `[close-60s, close)`, 15-minute windows, effective horizon, composite and realized sigma, UTC day keys and daily partitions under US daylight-saving changes (run under five host time zones) |
 | `calibration.test.js` | Price/time bucket boundaries, the per-candle accumulator, Wilson/z cells, Brier, log loss, drawdown and t-stats, clustering by market |
 | `backtest.test.js` | Look-ahead-free fills: decide at minute *t*, fill at the next minute's opening quote with the exact fee, one trade per market, outcomes and later rows never influence a decision; day split; logistic fit; dip, prefix-quote and lead-lag rules |
+| `phantom-edge.test.js` | The demo's simulated prices are fair in every price range, the average-quote test finds an edge in them anyway, the tradable tests don't, and the "real" column matches the published reports |
 | `dataset.test.js` | Model rows (quote at *t*, fill quote from the next candle), settlement screens, path statistics and prefix rows, freshness rules, Monte Carlo fair value vs the analytic one |
 | `config.test.js`, `env.test.js`, `startup.test.js` | Environment parsing and validation, agreement with `.env.example`, key-file checks, and that every entry point refuses to start on a missing setting without connecting to anything |
 | `db.test.js` | Insert chunking under the 65535-parameter limit, which database failures are retried, re-queueing unwritten rows, market-row mapping, partitions, backoff |

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 648" width="900" height="648" role="img" aria-label="Quoted price against how often it came true for 13 price ranges. Every dot is within 3 points of the diagonal." font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="900" height="648" fill="#f3f4f6"/>
+<text x="32" y="46" font-size="24" fill="#1b1e23" text-anchor="start" font-weight="600">The prices were honest to within 3 points</text>
+<path d="M84 592H584" stroke="#d3d7dd"/>
+<text x="72" y="597" font-size="16" fill="#5b6470" text-anchor="end" font-weight="400">0%</text>
+<text x="84" y="618" font-size="16" fill="#5b6470" text-anchor="middle" font-weight="400">0%</text>
+<path d="M84 467H584" stroke="#d3d7dd"/>
+<text x="72" y="472" font-size="16" fill="#5b6470" text-anchor="end" font-weight="400">25%</text>
+<text x="209" y="618" font-size="16" fill="#5b6470" text-anchor="middle" font-weight="400">25%</text>
+<path d="M84 342H584" stroke="#d3d7dd"/>
+<text x="72" y="347" font-size="16" fill="#5b6470" text-anchor="end" font-weight="400">50%</text>
+<text x="334" y="618" font-size="16" fill="#5b6470" text-anchor="middle" font-weight="400">50%</text>
+<path d="M84 217H584" stroke="#d3d7dd"/>
+<text x="72" y="222" font-size="16" fill="#5b6470" text-anchor="end" font-weight="400">75%</text>
+<text x="459" y="618" font-size="16" fill="#5b6470" text-anchor="middle" font-weight="400">75%</text>
+<path d="M84 92H584" stroke="#d3d7dd"/>
+<text x="72" y="97" font-size="16" fill="#5b6470" text-anchor="end" font-weight="400">100%</text>
+<text x="584" y="618" font-size="16" fill="#5b6470" text-anchor="middle" font-weight="400">100%</text>
+<path d="M84 592L584 92" stroke="#5b6470" stroke-width="1.5" stroke-dasharray="6 4"/>
+<circle cx="91.7" cy="584.8" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="121.0" cy="554.6" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="146.6" cy="531.5" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="183.9" cy="492.2" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="234.3" cy="446.6" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="283.9" cy="396.2" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="333.7" cy="342.8" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="383.4" cy="288.6" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="433.3" cy="236.3" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="483.4" cy="179.3" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="521.5" cy="144.8" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="546.9" cy="120.7" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<circle cx="575.3" cy="99.3" r="7" fill="#2f6496" stroke="#f3f4f6" stroke-width="2"/>
+<text x="96" y="114" font-size="16" fill="#5b6470" text-anchor="start" font-weight="400">How often it came true</text>
+<text x="584" y="580" font-size="16" fill="#5b6470" text-anchor="end" font-weight="400">What the price said</text>
+<text x="628" y="114" font-size="17" fill="#1b1e23" text-anchor="start" font-weight="400">Each dot is one price range,</text>
+<text x="628" y="139" font-size="17" fill="#5b6470" text-anchor="start" font-weight="400">from 86,511 one-minute quotes</text>
+<text x="628" y="164" font-size="17" fill="#5b6470" text-anchor="start" font-weight="400">on 15-minute BTC markets.</text>
+<text x="628" y="189" font-size="17" fill="#5b6470" text-anchor="start" font-weight="400">On the dashed line, the price</text>
+<text x="628" y="214" font-size="17" fill="#5b6470" text-anchor="start" font-weight="400">was exactly right.</text>
+<text x="628" y="239" font-size="17" fill="#5b6470" text-anchor="start" font-weight="400"></text>
+<text x="628" y="264" font-size="17" fill="#1b1e23" text-anchor="start" font-weight="400">Biggest miss: quoted at</text>
+<text x="628" y="289" font-size="17" fill="#1b1e23" text-anchor="start" font-weight="400">80%, came true 83%</text>
+<text x="628" y="314" font-size="17" fill="#1b1e23" text-anchor="start" font-weight="400">of the time.</text>
+</svg>

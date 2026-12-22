@@ -7,6 +7,8 @@
     "node": ">=20"
   },
   "scripts": {
+    "demo": "node src/research/phantom-edge.js",
+    "figures": "node scripts/build-figures.js",
     "migrate": "node scripts/migrate.js",
     "backfill": "node src/backfill/backfill-kalshi.js",
     "spot-history": "node src/backfill/download-spot-history.js",

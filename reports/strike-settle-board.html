@@ -53,7 +53,7 @@
 </style>
 <div class="wrap">
   <header><h1>Strike <span class="a">vs</span> Settle</h1><span class="sub mono" id="range"></span></header>
-  <p class="sub">KXBTC15M — each 15-minute window's opening reference (strike) against its official settlement (60s BRTI average). All times <b>Mountain Time</b>. Temporary board.</p>
+  <p class="sub">KXBTC15M — each 15-minute window's opening reference (strike) against its official settlement (60s BRTI average). All times <b>Mountain Time</b>.</p>
   <div class="tiles" id="tiles"></div>
 
   <div class="panel">
@@ -184,5 +184,5 @@ $('tbl').innerHTML = '<tr><th>close (MT)</th><th style="text-align:right">strike
       '</td><td class="num mono">' + (m >= 0 ? '+' : '') + m.toFixed(2) + '</td><td><span class="' + d.result + '">' + d.result.toUpperCase() + '</span></td></tr>';
   }).join('');
 
-$('foot').textContent = 'Strike = official 60s BRTI average at window open (equals the previous window’s settlement — the chain is exact). Settle = same average at close, rounded to 2dp; ties resolve YES. Data: Kalshi settled-market records. Temporary board generated ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC; ask to refresh or retire it.';
+$('foot').textContent = 'Strike = official 60s BRTI average at window open (equals the previous window’s settlement — the chain is exact). Settle = same average at close, rounded to 2dp; ties resolve YES. Data: Kalshi settled-market records. A fixed 24-hour snapshot.';
 </script>
