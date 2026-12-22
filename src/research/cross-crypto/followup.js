@@ -7,6 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { feePerContract } = require('../../lib/fees');
 const T = require('./tests');
 const { loadData, loadSettlements, midAt } = require('./data');
 const { loadPeriod } = require('./run');
@@ -15,7 +16,7 @@ const FROZEN = path.join(__dirname, 'frozen.json');
 
 // The undecided coin while the others agree: did it finish with them as often as its price said?
 function stragglers(sets, keep = () => true) {
-  const totals = T.dayTotals(3);
+  const totals = T.dayTotals(4);
   for (const { data, own } of sets) {
     for (const w of data.windows) {
       const mids = w.coins.map((m) => midAt(m, T.DECISION));
@@ -25,13 +26,15 @@ function stragglers(sets, keep = () => true) {
         const down = mids.filter((m, j) => j !== i && m !== null && m <= 1 - T.CLEAR).length;
         if (Math.max(up, down) < T.AGREE) return;
         const joined = up > down ? w.coins[i].yes : 1 - w.coins[i].yes;
-        totals.add(w.day, [1, joined, up > down ? mid : 1 - mid]);
+        const half = (w.coins[i].ask[T.DECISION] - w.coins[i].bid[T.DECISION]) / 2;
+        const cost = half + feePerContract(mid + half);
+        totals.add(w.day, [1, joined, up > down ? mid : 1 - mid, cost]);
       });
     }
   }
   const result = T.estimate(totals, (s) => (s[1] - s[2]) / s[0], 0);
-  const all = [...totals.days.values()].reduce((s, d) => s.map((v, i) => v + d[i]), [0, 0, 0]);
-  return result && { ...result, markets: all[0], joined: all[1] / all[0], price: all[2] / all[0] };
+  const all = [...totals.days.values()].reduce((s, d) => s.map((v, i) => v + d[i]), [0, 0, 0, 0]);
+  return result && { ...result, markets: all[0], joined: all[1] / all[0], price: all[2] / all[0], cost: all[3] / all[0] };
 }
 
 function describeHours(sets) {
@@ -97,16 +100,21 @@ function followup() {
 }
 
 // The one confirmation run of F3, on quotes nobody had looked at.
-const confirmStraggler = () => stragglers([{ data: loadData({ from: '2026-09-01', to: '2026-11-02' }) }]);
+const unseen = () => ({ data: loadData({ from: '2026-09-01', to: '2026-11-02' }) });
+const confirmStraggler = () => stragglers([unseen()]);
 
-module.exports = { followup, confirmStraggler, stragglers };
+// All four months. Not planned, and half of it is the data that suggested the test, so it confirms nothing.
+const combinedStraggler = () => stragglers([unseen(), ...['development', 'confirmation'].map((name) => ({ data: loadPeriod(name) }))]);
+
+module.exports = { followup, confirmStraggler, combinedStraggler, stragglers };
 
 function main() {
   const show = (label, r, extra) => console.log(`  ${label.padEnd(24)} ${r.value.toFixed(3).padStart(7)}  [${r.low.toFixed(3)}, ${r.high.toFixed(3)}]  z ${r.z.toFixed(1).padStart(5)}  could detect ${r.detectable.toFixed(3)}  ${extra}`);
   if (process.argv[2] === 'confirm') {
-    const r = confirmStraggler();
     console.log('\nF3 on unseen data, 1 September to 1 November (fair = 0, thesis = negative)');
-    show('confirmation', r, `joined ${(r.joined * 100).toFixed(1)}%, priced ${(r.price * 100).toFixed(1)}%, ${r.markets} markets, ${r.days} days`);
+    for (const [label, r] of [['confirmation', confirmStraggler()], ['all months, not planned', combinedStraggler()]]) {
+      show(label, r, `joined ${(r.joined * 100).toFixed(1)}%, priced ${(r.price * 100).toFixed(1)}%, ${r.markets} markets, ${r.days} days`);
+    }
     return;
   }
   const { line, spikes, straggler, hours } = followup();

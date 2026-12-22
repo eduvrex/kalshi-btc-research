@@ -1,0 +1,2915 @@
+{
+ "periods": {
+  "development": {
+   "P1": {
+    "value": 0.550502,
+    "expected": 0,
+    "se": 0.0121761,
+    "z": 45.2119,
+    "low": 0.526133,
+    "high": 0.573074,
+    "p": 0,
+    "detectable": 0.034093,
+    "days": 29,
+    "windows": 2752,
+    "pairs": [
+     {
+      "a": "BTC",
+      "b": "ETH",
+      "correlation": 0.6930460117091137
+     },
+     {
+      "a": "BTC",
+      "b": "SOL",
+      "correlation": 0.609090473234285
+     },
+     {
+      "a": "BTC",
+      "b": "XRP",
+      "correlation": 0.5434090542215635
+     },
+     {
+      "a": "BTC",
+      "b": "DOGE",
+      "correlation": 0.6032878794191798
+     },
+     {
+      "a": "BTC",
+      "b": "BNB",
+      "correlation": 0.6456442004710656
+     },
+     {
+      "a": "BTC",
+      "b": "HYPE",
+      "correlation": 0.49402550179180615
+     },
+     {
+      "a": "BTC",
+      "b": "ZEC",
+      "correlation": 0.5009426393174262
+     },
+     {
+      "a": "BTC",
+      "b": "NEAR",
+      "correlation": 0.46710773177114934
+     },
+     {
+      "a": "ETH",
+      "b": "SOL",
+      "correlation": 0.639902561460605
+     },
+     {
+      "a": "ETH",
+      "b": "XRP",
+      "correlation": 0.5578992447565684
+     },
+     {
+      "a": "ETH",
+      "b": "DOGE",
+      "correlation": 0.6292420110655073
+     },
+     {
+      "a": "ETH",
+      "b": "BNB",
+      "correlation": 0.6370264304021682
+     },
+     {
+      "a": "ETH",
+      "b": "HYPE",
+      "correlation": 0.5016751148952521
+     },
+     {
+      "a": "ETH",
+      "b": "ZEC",
+      "correlation": 0.5403503744853649
+     },
+     {
+      "a": "ETH",
+      "b": "NEAR",
+      "correlation": 0.4957241418902267
+     },
+     {
+      "a": "SOL",
+      "b": "XRP",
+      "correlation": 0.5964340544484142
+     },
+     {
+      "a": "SOL",
+      "b": "DOGE",
+      "correlation": 0.6576352496923041
+     },
+     {
+      "a": "SOL",
+      "b": "BNB",
+      "correlation": 0.5780242874377123
+     },
+     {
+      "a": "SOL",
+      "b": "HYPE",
+      "correlation": 0.5284718200928094
+     },
+     {
+      "a": "SOL",
+      "b": "ZEC",
+      "correlation": 0.5162875198269397
+     },
+     {
+      "a": "SOL",
+      "b": "NEAR",
+      "correlation": 0.5355151239726438
+     },
+     {
+      "a": "XRP",
+      "b": "DOGE",
+      "correlation": 0.6088901728915487
+     },
+     {
+      "a": "XRP",
+      "b": "BNB",
+      "correlation": 0.5338923220999529
+     },
+     {
+      "a": "XRP",
+      "b": "HYPE",
+      "correlation": 0.4960589230755989
+     },
+     {
+      "a": "XRP",
+      "b": "ZEC",
+      "correlation": 0.485199250239804
+     },
+     {
+      "a": "XRP",
+      "b": "NEAR",
+      "correlation": 0.48446935677211644
+     },
+     {
+      "a": "DOGE",
+      "b": "BNB",
+      "correlation": 0.5936161260502107
+     },
+     {
+      "a": "DOGE",
+      "b": "HYPE",
+      "correlation": 0.5281761373965219
+     },
+     {
+      "a": "DOGE",
+      "b": "ZEC",
+      "correlation": 0.5129042023756276
+     },
+     {
+      "a": "DOGE",
+      "b": "NEAR",
+      "correlation": 0.56767808502031
+     },
+     {
+      "a": "BNB",
+      "b": "HYPE",
+      "correlation": 0.5110886975302809
+     },
+     {
+      "a": "BNB",
+      "b": "ZEC",
+      "correlation": 0.5017793920663776
+     },
+     {
+      "a": "BNB",
+      "b": "NEAR",
+      "correlation": 0.49344642614130363
+     },
+     {
+      "a": "HYPE",
+      "b": "ZEC",
+      "correlation": 0.5410209704353776
+     },
+     {
+      "a": "HYPE",
+      "b": "NEAR",
+      "correlation": 0.4961811509654056
+     },
+     {
+      "a": "ZEC",
+      "b": "NEAR",
+      "correlation": 0.4929387702884563
+     }
+    ],
+    "allSame": 0.424782,
+    "allSameIfUnrelated": 0.00406556,
+    "adjusted": 0
+   },
+   "P2": {
+    "value": 1.01066,
+    "expected": 1,
+    "se": 0.0577364,
+    "z": 0.184691,
+    "low": 0.898744,
+    "high": 1.12678,
+    "p": 0.853471,
+    "detectable": 0.161662,
+    "days": 29,
+    "markets": 13654,
+    "flips": 629,
+    "priced": 622.364,
+    "adjusted": 1
+   },
+   "P3": {
+    "value": 0.0218454,
+    "expected": 0,
+    "se": 0.0825561,
+    "z": 0.264613,
+    "low": -0.133744,
+    "high": 0.184109,
+    "p": 0.791307,
+    "detectable": 0.231157,
+    "days": 29,
+    "markets": 1770,
+    "finalMinute": 0.119614,
+    "ordinaryMinutes": 0.0977685,
+    "adjusted": 1
+   },
+   "P4": {
+    "value": -0.0802666,
+    "expected": 0,
+    "se": 0.0404521,
+    "z": -1.98424,
+    "low": -0.160958,
+    "high": -0.0000849377,
+    "p": 0.0472295,
+    "detectable": 0.113266,
+    "days": 29,
+    "first": 0.975905,
+    "second": 1.05617,
+    "markets": [
+     18930,
+     5711
+    ],
+    "adjusted": 0.141689
+   },
+   "P5": {
+    "value": 0.0792796,
+    "expected": 0,
+    "se": 0.0326252,
+    "z": 2.43001,
+    "low": 0.0147817,
+    "high": 0.143474,
+    "p": 0.0150984,
+    "detectable": 0.0913505,
+    "days": 29,
+    "first": 1.02828,
+    "second": 0.949005,
+    "markets": [
+     6182,
+     6147
+    ],
+    "adjusted": 0.0603935
+   },
+   "P6": {
+    "value": 1.92542,
+    "expected": 1,
+    "se": 0.0749533,
+    "z": 8.74072,
+    "low": 1.65173,
+    "high": 2.2239,
+    "p": 0,
+    "detectable": 0.233517,
+    "days": 31,
+    "coins": [
+     {
+      "coin": "ETH",
+      "ratio": 2.2182112472643953
+     },
+     {
+      "coin": "SOL",
+      "ratio": 1.71031464057127
+     },
+     {
+      "coin": "XRP",
+      "ratio": 1.929854729231892
+     },
+     {
+      "coin": "DOGE",
+      "ratio": 2.4141243903666236
+     },
+     {
+      "coin": "BNB",
+      "ratio": 1.309894174282917
+     },
+     {
+      "coin": "HYPE",
+      "ratio": 2.2184560488440725
+     },
+     {
+      "coin": "ZEC",
+      "ratio": 2.0943488556266914
+     },
+     {
+      "coin": "NEAR",
+      "ratio": 1.755947765678243
+     }
+    ],
+    "adjusted": 0
+   }
+  },
+  "confirmation": {
+   "P1": {
+    "value": 0.480382,
+    "expected": 0,
+    "se": 0.0184316,
+    "z": 26.063,
+    "low": 0.446565,
+    "high": 0.518212,
+    "p": 0,
+    "detectable": 0.0516084,
+    "days": 21,
+    "windows": 1992,
+    "pairs": [
+     {
+      "a": "BTC",
+      "b": "ETH",
+      "correlation": 0.6806747747977732
+     },
+     {
+      "a": "BTC",
+      "b": "SOL",
+      "correlation": 0.5658508032276272
+     },
+     {
+      "a": "BTC",
+      "b": "XRP",
+      "correlation": 0.5450179959676348
+     },
+     {
+      "a": "BTC",
+      "b": "DOGE",
+      "correlation": 0.5347513846555454
+     },
+     {
+      "a": "BTC",
+      "b": "BNB",
+      "correlation": 0.6675473696774651
+     },
+     {
+      "a": "BTC",
+      "b": "HYPE",
+      "correlation": 0.4037381570658891
+     },
+     {
+      "a": "BTC",
+      "b": "ZEC",
+      "correlation": 0.3543549399739264
+     },
+     {
+      "a": "BTC",
+      "b": "NEAR",
+      "correlation": 0.39057068449116417
+     },
+     {
+      "a": "ETH",
+      "b": "SOL",
+      "correlation": 0.5902401031956793
+     },
+     {
+      "a": "ETH",
+      "b": "XRP",
+      "correlation": 0.5490879741095702
+     },
+     {
+      "a": "ETH",
+      "b": "DOGE",
+      "correlation": 0.5410172236452738
+     },
+     {
+      "a": "ETH",
+      "b": "BNB",
+      "correlation": 0.6756175886908117
+     },
+     {
+      "a": "ETH",
+      "b": "HYPE",
+      "correlation": 0.413658046264949
+     },
+     {
+      "a": "ETH",
+      "b": "ZEC",
+      "correlation": 0.4054414407692189
+     },
+     {
+      "a": "ETH",
+      "b": "NEAR",
+      "correlation": 0.39337478530785497
+     },
+     {
+      "a": "SOL",
+      "b": "XRP",
+      "correlation": 0.5550600740304372
+     },
+     {
+      "a": "SOL",
+      "b": "DOGE",
+      "correlation": 0.5850286146722569
+     },
+     {
+      "a": "SOL",
+      "b": "BNB",
+      "correlation": 0.5650666626078724
+     },
+     {
+      "a": "SOL",
+      "b": "HYPE",
+      "correlation": 0.4539220702991975
+     },
+     {
+      "a": "SOL",
+      "b": "ZEC",
+      "correlation": 0.43298233542361464
+     },
+     {
+      "a": "SOL",
+      "b": "NEAR",
+      "correlation": 0.4289588672572004
+     },
+     {
+      "a": "XRP",
+      "b": "DOGE",
+      "correlation": 0.554057800737318
+     },
+     {
+      "a": "XRP",
+      "b": "BNB",
+      "correlation": 0.5360109549536859
+     },
+     {
+      "a": "XRP",
+      "b": "HYPE",
+      "correlation": 0.38454113104669624
+     },
+     {
+      "a": "XRP",
+      "b": "ZEC",
+      "correlation": 0.3742215875555488
+     },
+     {
+      "a": "XRP",
+      "b": "NEAR",
+      "correlation": 0.4245001044180814
+     },
+     {
+      "a": "DOGE",
+      "b": "BNB",
+      "correlation": 0.5459881721814088
+     },
+     {
+      "a": "DOGE",
+      "b": "HYPE",
+      "correlation": 0.37856615229635115
+     },
+     {
+      "a": "DOGE",
+      "b": "ZEC",
+      "correlation": 0.39991601276883915
+     },
+     {
+      "a": "DOGE",
+      "b": "NEAR",
+      "correlation": 0.45020517922732467
+     },
+     {
+      "a": "BNB",
+      "b": "HYPE",
+      "correlation": 0.41869054250241106
+     },
+     {
+      "a": "BNB",
+      "b": "ZEC",
+      "correlation": 0.396250701137845
+     },
+     {
+      "a": "BNB",
+      "b": "NEAR",
+      "correlation": 0.396250701137845
+     },
+     {
+      "a": "HYPE",
+      "b": "ZEC",
+      "correlation": 0.4201155610825981
+     },
+     {
+      "a": "HYPE",
+      "b": "NEAR",
+      "correlation": 0.402017548546612
+     },
+     {
+      "a": "ZEC",
+      "b": "NEAR",
+      "correlation": 0.48045656773557
+     }
+    ],
+    "allSame": 0.356426,
+    "allSameIfUnrelated": 0.00400781,
+    "adjusted": 0
+   },
+   "P2": {
+    "value": 0.976153,
+    "expected": 1,
+    "se": 0.0729401,
+    "z": -0.326944,
+    "low": 0.835369,
+    "high": 1.1228,
+    "p": 0.74371,
+    "detectable": 0.204232,
+    "days": 21,
+    "markets": 8832,
+    "flips": 421,
+    "priced": 431.285,
+    "adjusted": 0.956124
+   },
+   "P3": {
+    "value": -0.12581,
+    "expected": 0,
+    "se": 0.0752356,
+    "z": -1.67221,
+    "low": -0.266134,
+    "high": 0.0310826,
+    "p": 0.0944826,
+    "detectable": 0.21066,
+    "days": 21,
+    "markets": 1353,
+    "finalMinute": 0.0553194,
+    "ordinaryMinutes": 0.181129,
+    "adjusted": 0.377931
+   },
+   "P4": {
+    "value": -0.0661987,
+    "expected": 0,
+    "se": 0.0552528,
+    "z": -1.19811,
+    "low": -0.164853,
+    "high": 0.0472569,
+    "p": 0.230876,
+    "detectable": 0.154708,
+    "days": 21,
+    "first": 0.986641,
+    "second": 1.05284,
+    "markets": [
+     13435,
+     4251
+    ],
+    "adjusted": 0.692627
+   },
+   "P5": {
+    "value": 0.031201,
+    "expected": 0,
+    "se": 0.0439808,
+    "z": 0.709423,
+    "low": -0.056891,
+    "high": 0.118282,
+    "p": 0.478062,
+    "detectable": 0.123146,
+    "days": 21,
+    "first": 1.00732,
+    "second": 0.976124,
+    "markets": [
+     2716,
+     7832
+    ],
+    "adjusted": 0.956124
+   },
+   "P6": {
+    "value": 1.72001,
+    "expected": 1,
+    "se": 0.103931,
+    "z": 5.21816,
+    "low": 1.37751,
+    "high": 2.09988,
+    "p": 1.80705e-7,
+    "detectable": 0.337775,
+    "days": 22,
+    "coins": [
+     {
+      "coin": "ETH",
+      "ratio": 1.9366535974776435
+     },
+     {
+      "coin": "SOL",
+      "ratio": 1.6529229733160404
+     },
+     {
+      "coin": "XRP",
+      "ratio": 1.765954111303925
+     },
+     {
+      "coin": "DOGE",
+      "ratio": 1.797357535017799
+     },
+     {
+      "coin": "BNB",
+      "ratio": 1.3434240636655126
+     },
+     {
+      "coin": "HYPE",
+      "ratio": 1.5094427641069046
+     },
+     {
+      "coin": "ZEC",
+      "ratio": 1.7963799723246978
+     },
+     {
+      "coin": "NEAR",
+      "ratio": 2.069679934687391
+     }
+    ],
+    "adjusted": 9.03526e-7
+   }
+  },
+  "replication": {
+   "P1": {
+    "value": 0.519017,
+    "expected": 0,
+    "se": 0.0273718,
+    "z": 18.9617,
+    "low": 0.464692,
+    "high": 0.568631,
+    "p": 0,
+    "detectable": 0.0766412,
+    "days": 10,
+    "windows": 952,
+    "pairs": [
+     {
+      "a": "BTC",
+      "b": "ETH",
+      "correlation": 0.66154781346139
+     },
+     {
+      "a": "BTC",
+      "b": "SOL",
+      "correlation": 0.6426590495418539
+     },
+     {
+      "a": "BTC",
+      "b": "XRP",
+      "correlation": 0.5658645450372886
+     },
+     {
+      "a": "BTC",
+      "b": "DOGE",
+      "correlation": 0.5772450378110536
+     },
+     {
+      "a": "BTC",
+      "b": "BNB",
+      "correlation": 0.5147534256112319
+     },
+     {
+      "a": "BTC",
+      "b": "HYPE",
+      "correlation": 0.4494392226036165
+     },
+     {
+      "a": "BTC",
+      "b": "ZEC",
+      "correlation": 0.5183022869503789
+     },
+     {
+      "a": "BTC",
+      "b": "NEAR",
+      "correlation": 0.49304624335603137
+     },
+     {
+      "a": "ETH",
+      "b": "SOL",
+      "correlation": 0.6489906858129554
+     },
+     {
+      "a": "ETH",
+      "b": "XRP",
+      "correlation": 0.6056090605484205
+     },
+     {
+      "a": "ETH",
+      "b": "DOGE",
+      "correlation": 0.6089795817226218
+     },
+     {
+      "a": "ETH",
+      "b": "BNB",
+      "correlation": 0.5294180135394921
+     },
+     {
+      "a": "ETH",
+      "b": "HYPE",
+      "correlation": 0.48517092654244187
+     },
+     {
+      "a": "ETH",
+      "b": "ZEC",
+      "correlation": 0.5543915561670846
+     },
+     {
+      "a": "ETH",
+      "b": "NEAR",
+      "correlation": 0.5038176802281727
+     },
+     {
+      "a": "SOL",
+      "b": "XRP",
+      "correlation": 0.578230169910591
+     },
+     {
+      "a": "SOL",
+      "b": "DOGE",
+      "correlation": 0.649007830938312
+     },
+     {
+      "a": "SOL",
+      "b": "BNB",
+      "correlation": 0.48107575748151954
+     },
+     {
+      "a": "SOL",
+      "b": "HYPE",
+      "correlation": 0.4788705082488994
+     },
+     {
+      "a": "SOL",
+      "b": "ZEC",
+      "correlation": 0.535547178495663
+     },
+     {
+      "a": "SOL",
+      "b": "NEAR",
+      "correlation": 0.5396763773809691
+     },
+     {
+      "a": "XRP",
+      "b": "DOGE",
+      "correlation": 0.6231716065701289
+     },
+     {
+      "a": "XRP",
+      "b": "BNB",
+      "correlation": 0.47074117254070574
+     },
+     {
+      "a": "XRP",
+      "b": "HYPE",
+      "correlation": 0.41412859483749154
+     },
+     {
+      "a": "XRP",
+      "b": "ZEC",
+      "correlation": 0.4850426000078631
+     },
+     {
+      "a": "XRP",
+      "b": "NEAR",
+      "correlation": 0.44681545580571447
+     },
+     {
+      "a": "DOGE",
+      "b": "BNB",
+      "correlation": 0.5128364922334933
+     },
+     {
+      "a": "DOGE",
+      "b": "HYPE",
+      "correlation": 0.4684245537436601
+     },
+     {
+      "a": "DOGE",
+      "b": "ZEC",
+      "correlation": 0.5282184998271954
+     },
+     {
+      "a": "DOGE",
+      "b": "NEAR",
+      "correlation": 0.5283375724600633
+     },
+     {
+      "a": "BNB",
+      "b": "HYPE",
+      "correlation": 0.3718062186174523
+     },
+     {
+      "a": "BNB",
+      "b": "ZEC",
+      "correlation": 0.39531618808979063
+     },
+     {
+      "a": "BNB",
+      "b": "NEAR",
+      "correlation": 0.3951802263953474
+     },
+     {
+      "a": "HYPE",
+      "b": "ZEC",
+      "correlation": 0.4686271311205126
+     },
+     {
+      "a": "HYPE",
+      "b": "NEAR",
+      "correlation": 0.4390544083964345
+     },
+     {
+      "a": "ZEC",
+      "b": "NEAR",
+      "correlation": 0.515273943872726
+     }
+    ],
+    "allSame": 0.388655,
+    "allSameIfUnrelated": 0.00399364,
+    "adjusted": 0
+   },
+   "P2": {
+    "value": 1.1749,
+    "expected": 1,
+    "se": 0.0923209,
+    "z": 1.89453,
+    "low": 0.998813,
+    "high": 1.35516,
+    "p": 0.0581553,
+    "detectable": 0.258498,
+    "days": 10,
+    "markets": 4222,
+    "flips": 229,
+    "priced": 194.909,
+    "adjusted": 0.232621
+   },
+   "P3": {
+    "value": 0.110899,
+    "expected": 0,
+    "se": 0.140346,
+    "z": 0.790186,
+    "low": -0.194599,
+    "high": 0.375991,
+    "p": 0.429419,
+    "detectable": 0.392968,
+    "days": 9,
+    "markets": 533,
+    "finalMinute": 0.308207,
+    "ordinaryMinutes": 0.197308,
+    "adjusted": 1
+   },
+   "P4": {
+    "value": -0.0441531,
+    "expected": 0,
+    "se": 0.084355,
+    "z": -0.52342,
+    "low": -0.228854,
+    "high": 0.099215,
+    "p": 0.600682,
+    "detectable": 0.236194,
+    "days": 10,
+    "first": 1.00077,
+    "second": 1.04492,
+    "markets": [
+     6259,
+     1435
+    ],
+    "adjusted": 1
+   },
+   "P5": {
+    "value": 0.0567588,
+    "expected": 0,
+    "se": 0.10187,
+    "z": 0.557168,
+    "low": -0.128713,
+    "high": 0.26877,
+    "p": 0.577413,
+    "detectable": 0.285236,
+    "days": 10,
+    "first": 1.02867,
+    "second": 0.971916,
+    "markets": [
+     3727,
+     763
+    ],
+    "adjusted": 1
+   },
+   "P6": {
+    "value": 2.05816,
+    "expected": 1,
+    "se": 0.130364,
+    "z": 5.53692,
+    "low": 1.55453,
+    "high": 2.67777,
+    "p": 3.07829e-8,
+    "detectable": 0.44054,
+    "days": 12,
+    "coins": [
+     {
+      "coin": "ETH",
+      "ratio": 2.4198945070069966
+     },
+     {
+      "coin": "SOL",
+      "ratio": 1.5833157963539977
+     },
+     {
+      "coin": "XRP",
+      "ratio": 2.0434523986266506
+     },
+     {
+      "coin": "DOGE",
+      "ratio": 2.5086470646251344
+     },
+     {
+      "coin": "BNB",
+      "ratio": 1.3065652464183963
+     },
+     {
+      "coin": "HYPE",
+      "ratio": 2.215881847387419
+     },
+     {
+      "coin": "ZEC",
+      "ratio": 2.5477924356789456
+     },
+     {
+      "coin": "NEAR",
+      "ratio": 2.222428482211805
+     }
+    ],
+    "adjusted": 1.53914e-7
+   }
+  }
+ },
+ "pooled": {
+  "flips": {
+   "all set-ups": {
+    "value": 1.02438,
+    "expected": 1,
+    "se": 0.0411286,
+    "z": 0.592816,
+    "low": 0.944401,
+    "high": 1.10541,
+    "p": 0.553304,
+    "detectable": 0.11516,
+    "days": 60,
+    "markets": 26708,
+    "flips": 1279,
+    "priced": 1248.56
+   },
+   "after hours": {
+    "value": 1.00146,
+    "expected": 1,
+    "se": 0.0502936,
+    "z": 0.0290946,
+    "low": 0.904869,
+    "high": 1.10218,
+    "p": 0.976789,
+    "detectable": 0.140822,
+    "days": 60,
+    "markets": 20382,
+    "flips": 952,
+    "priced": 950.609
+   },
+   "business hours": {
+    "value": 1.0975,
+    "expected": 1,
+    "se": 0.0915263,
+    "z": 1.0653,
+    "low": 0.915594,
+    "high": 1.26845,
+    "p": 0.286739,
+    "detectable": 0.256274,
+    "days": 40,
+    "markets": 6326,
+    "flips": 327,
+    "priced": 297.949
+   },
+   "thin windows": {
+    "value": 1.06261,
+    "expected": 1,
+    "se": 0.0582659,
+    "z": 1.07457,
+    "low": 0.944829,
+    "high": 1.17149,
+    "p": 0.282566,
+    "detectable": 0.163145,
+    "days": 60,
+    "markets": 6522,
+    "flips": 358,
+    "priced": 336.906
+   },
+   "busy windows": {
+    "value": 0.960903,
+    "expected": 1,
+    "se": 0.0727369,
+    "z": -0.537509,
+    "low": 0.8235,
+    "high": 1.10591,
+    "p": 0.590916,
+    "detectable": 0.203663,
+    "days": 60,
+    "markets": 8029,
+    "flips": 336,
+    "priced": 349.671
+   },
+   "thin and after hours": {
+    "value": 1.02379,
+    "expected": 1,
+    "se": 0.0657641,
+    "z": 0.361754,
+    "low": 0.888614,
+    "high": 1.15216,
+    "p": 0.717536,
+    "detectable": 0.184139,
+    "days": 60,
+    "markets": 4672,
+    "flips": 242,
+    "priced": 236.376
+   },
+   "others do not agree": {
+    "value": 0.987084,
+    "expected": 1,
+    "se": 0.0267286,
+    "z": -0.48323,
+    "low": 0.935189,
+    "high": 1.03921,
+    "p": 0.628933,
+    "detectable": 0.07484,
+    "days": 59,
+    "markets": 15469,
+    "flips": 1752,
+    "priced": 1774.92
+   },
+   "at 5 minutes left": {
+    "value": 1.04328,
+    "expected": 1,
+    "se": 0.0417867,
+    "z": 1.0358,
+    "low": 0.958257,
+    "high": 1.12544,
+    "p": 0.300294,
+    "detectable": 0.117003,
+    "days": 60,
+    "markets": 23828,
+    "flips": 1868,
+    "priced": 1790.5
+   },
+   "at 4 minutes left": {
+    "value": 1.06617,
+    "expected": 1,
+    "se": 0.0445383,
+    "z": 1.4857,
+    "low": 0.976245,
+    "high": 1.15221,
+    "p": 0.137357,
+    "detectable": 0.124707,
+    "days": 60,
+    "markets": 25658,
+    "flips": 1667,
+    "priced": 1563.54
+   },
+   "at 2 minutes left": {
+    "value": 1.0384,
+    "expected": 1,
+    "se": 0.040144,
+    "z": 0.956571,
+    "low": 0.959587,
+    "high": 1.1138,
+    "p": 0.338784,
+    "detectable": 0.112403,
+    "days": 59,
+    "markets": 23690,
+    "flips": 847,
+    "priced": 815.677
+   },
+   "at 1 minute left": {
+    "value": 1.08079,
+    "expected": 1,
+    "se": 0.0873452,
+    "z": 0.924927,
+    "low": 0.913457,
+    "high": 1.25038,
+    "p": 0.355004,
+    "detectable": 0.244566,
+    "days": 59,
+    "markets": 17367,
+    "flips": 261,
+    "priced": 241.49
+   },
+   "cut-off 60 cents": {
+    "value": 1.03938,
+    "expected": 1,
+    "se": 0.0304442,
+    "z": 1.2934,
+    "low": 0.981082,
+    "high": 1.09824,
+    "p": 0.195874,
+    "detectable": 0.0852439,
+    "days": 60,
+    "markets": 30688,
+    "flips": 2038,
+    "priced": 1960.79
+   },
+   "cut-off 80 cents": {
+    "value": 1.00169,
+    "expected": 1,
+    "se": 0.0537768,
+    "z": 0.0313885,
+    "low": 0.892307,
+    "high": 1.1081,
+    "p": 0.97496,
+    "detectable": 0.150575,
+    "days": 60,
+    "markets": 22181,
+    "flips": 686,
+    "priced": 684.844
+   },
+   "cut-off 90 cents": {
+    "value": 0.848393,
+    "expected": 1,
+    "se": 0.0781595,
+    "z": -1.93972,
+    "low": 0.693701,
+    "high": 1.00114,
+    "p": 0.052414,
+    "detectable": 0.218847,
+    "days": 60,
+    "markets": 16391,
+    "flips": 223,
+    "priced": 262.85
+   },
+   "only BTC": {
+    "value": 1.04078,
+    "expected": 1,
+    "se": 0.0778599,
+    "z": 0.523715,
+    "low": 0.892085,
+    "high": 1.19403,
+    "p": 0.600477,
+    "detectable": 0.218008,
+    "days": 60,
+    "markets": 3026,
+    "flips": 151,
+    "priced": 145.084
+   },
+   "only ETH": {
+    "value": 0.908751,
+    "expected": 1,
+    "se": 0.0822194,
+    "z": -1.10983,
+    "low": 0.757805,
+    "high": 1.08163,
+    "p": 0.267073,
+    "detectable": 0.230214,
+    "days": 60,
+    "markets": 3117,
+    "flips": 125,
+    "priced": 137.551
+   },
+   "only SOL": {
+    "value": 1.05404,
+    "expected": 1,
+    "se": 0.0753523,
+    "z": 0.717227,
+    "low": 0.908493,
+    "high": 1.20743,
+    "p": 0.473234,
+    "detectable": 0.210986,
+    "days": 60,
+    "markets": 3091,
+    "flips": 148,
+    "priced": 140.411
+   },
+   "only XRP": {
+    "value": 1.03408,
+    "expected": 1,
+    "se": 0.0822893,
+    "z": 0.414149,
+    "low": 0.870879,
+    "high": 1.19236,
+    "p": 0.678765,
+    "detectable": 0.23041,
+    "days": 60,
+    "markets": 2957,
+    "flips": 139,
+    "priced": 134.419
+   },
+   "only DOGE": {
+    "value": 1.08865,
+    "expected": 1,
+    "se": 0.0636121,
+    "z": 1.39362,
+    "low": 0.964341,
+    "high": 1.21413,
+    "p": 0.163434,
+    "detectable": 0.178114,
+    "days": 60,
+    "markets": 3076,
+    "flips": 154,
+    "priced": 141.459
+   },
+   "only BNB": {
+    "value": 1.03536,
+    "expected": 1,
+    "se": 0.0777534,
+    "z": 0.454821,
+    "low": 0.888421,
+    "high": 1.18707,
+    "p": 0.649238,
+    "detectable": 0.21771,
+    "days": 60,
+    "markets": 3019,
+    "flips": 141,
+    "priced": 136.184
+   },
+   "only HYPE": {
+    "value": 1.00005,
+    "expected": 1,
+    "se": 0.0729115,
+    "z": 0.000618761,
+    "low": 0.86212,
+    "high": 1.14266,
+    "p": 0.999506,
+    "detectable": 0.204152,
+    "days": 60,
+    "markets": 2787,
+    "flips": 133,
+    "priced": 132.994
+   },
+   "only ZEC": {
+    "value": 1.04675,
+    "expected": 1,
+    "se": 0.0880996,
+    "z": 0.530692,
+    "low": 0.880774,
+    "high": 1.21199,
+    "p": 0.595632,
+    "detectable": 0.246679,
+    "days": 60,
+    "markets": 2825,
+    "flips": 142,
+    "priced": 135.657
+   },
+   "only NEAR": {
+    "value": 1.00831,
+    "expected": 1,
+    "se": 0.0775621,
+    "z": 0.107117,
+    "low": 0.864672,
+    "high": 1.16702,
+    "p": 0.914697,
+    "detectable": 0.217174,
+    "days": 60,
+    "markets": 2810,
+    "flips": 146,
+    "priced": 144.797
+   },
+   "without BTC": {
+    "value": 0.95162,
+    "expected": 1,
+    "se": 0.0490382,
+    "z": -0.986578,
+    "low": 0.853401,
+    "high": 1.04789,
+    "p": 0.32385,
+    "detectable": 0.137307,
+    "days": 60,
+    "markets": 19908,
+    "flips": 789,
+    "priced": 829.113
+   },
+   "without ETH": {
+    "value": 0.991489,
+    "expected": 1,
+    "se": 0.0456017,
+    "z": -0.186631,
+    "low": 0.900713,
+    "high": 1.08062,
+    "p": 0.85195,
+    "detectable": 0.127685,
+    "days": 60,
+    "markets": 19511,
+    "flips": 806,
+    "priced": 812.919
+   },
+   "without SOL": {
+    "value": 1.00937,
+    "expected": 1,
+    "se": 0.0512715,
+    "z": 0.182682,
+    "low": 0.91194,
+    "high": 1.11487,
+    "p": 0.855048,
+    "detectable": 0.14356,
+    "days": 60,
+    "markets": 19651,
+    "flips": 832,
+    "priced": 824.28
+   },
+   "without XRP": {
+    "value": 0.993482,
+    "expected": 1,
+    "se": 0.0442541,
+    "z": -0.147286,
+    "low": 0.909959,
+    "high": 1.08317,
+    "p": 0.882906,
+    "detectable": 0.123911,
+    "days": 60,
+    "markets": 20319,
+    "flips": 864,
+    "priced": 869.669
+   },
+   "without DOGE": {
+    "value": 0.991488,
+    "expected": 1,
+    "se": 0.047381,
+    "z": -0.179654,
+    "low": 0.899595,
+    "high": 1.08831,
+    "p": 0.857424,
+    "detectable": 0.132667,
+    "days": 60,
+    "markets": 19768,
+    "flips": 827,
+    "priced": 834.1
+   },
+   "without BNB": {
+    "value": 0.984664,
+    "expected": 1,
+    "se": 0.0465071,
+    "z": -0.329761,
+    "low": 0.893275,
+    "high": 1.07661,
+    "p": 0.74158,
+    "detectable": 0.13022,
+    "days": 60,
+    "markets": 19849,
+    "flips": 819,
+    "priced": 831.756
+   },
+   "without HYPE": {
+    "value": 1.02729,
+    "expected": 1,
+    "se": 0.0499455,
+    "z": 0.546361,
+    "low": 0.932189,
+    "high": 1.12298,
+    "p": 0.584818,
+    "detectable": 0.139847,
+    "days": 60,
+    "markets": 20837,
+    "flips": 899,
+    "priced": 875.12
+   },
+   "without ZEC": {
+    "value": 1.00203,
+    "expected": 1,
+    "se": 0.0530973,
+    "z": 0.0382251,
+    "low": 0.895661,
+    "high": 1.10834,
+    "p": 0.969508,
+    "detectable": 0.148672,
+    "days": 60,
+    "markets": 20847,
+    "flips": 881,
+    "priced": 879.216
+   },
+   "without NEAR": {
+    "value": 1.02278,
+    "expected": 1,
+    "se": 0.051345,
+    "z": 0.443632,
+    "low": 0.922956,
+    "high": 1.12413,
+    "p": 0.657309,
+    "detectable": 0.143766,
+    "days": 60,
+    "markets": 20928,
+    "flips": 893,
+    "priced": 873.112
+   }
+  },
+  "fades": {
+   "all undecided": {
+    "value": -0.0328186,
+    "expected": 0,
+    "se": 0.0529828,
+    "z": -0.619419,
+    "low": -0.132798,
+    "high": 0.0722868,
+    "p": 0.53564,
+    "detectable": 0.148352,
+    "days": 59,
+    "markets": 3656,
+    "finalMinute": 0.112675,
+    "ordinaryMinutes": 0.145494
+   },
+   "after hours": {
+    "value": -0.0178411,
+    "expected": 0,
+    "se": 0.0676618,
+    "z": -0.263681,
+    "low": -0.148727,
+    "high": 0.112191,
+    "p": 0.792026,
+    "detectable": 0.189453,
+    "days": 59,
+    "markets": 2795,
+    "finalMinute": 0.164562,
+    "ordinaryMinutes": 0.182403
+   },
+   "business hours": {
+    "value": -0.0684405,
+    "expected": 0,
+    "se": 0.0778775,
+    "z": -0.878822,
+    "low": -0.223421,
+    "high": 0.079915,
+    "p": 0.379498,
+    "detectable": 0.218057,
+    "days": 40,
+    "markets": 861,
+    "finalMinute": -0.0179893,
+    "ordinaryMinutes": 0.0504511
+   },
+   "thin windows": {
+    "value": -0.077826,
+    "expected": 0,
+    "se": 0.122732,
+    "z": -0.634111,
+    "low": -0.320075,
+    "high": 0.16215,
+    "p": 0.526008,
+    "detectable": 0.343651,
+    "days": 58,
+    "markets": 1025,
+    "finalMinute": 0.0604382,
+    "ordinaryMinutes": 0.138264
+   },
+   "busy windows": {
+    "value": 0.00426587,
+    "expected": 0,
+    "se": 0.0999494,
+    "z": 0.0426803,
+    "low": -0.183974,
+    "high": 0.211466,
+    "p": 0.965956,
+    "detectable": 0.279858,
+    "days": 59,
+    "markets": 925,
+    "finalMinute": 0.157897,
+    "ordinaryMinutes": 0.153632
+   },
+   "already decided (under 5 or over 95 cents)": {
+    "value": 0.00247923,
+    "expected": 0,
+    "se": 0.0232715,
+    "z": 0.106535,
+    "low": -0.0431656,
+    "high": 0.0468799,
+    "p": 0.915158,
+    "detectable": 0.0651602,
+    "days": 60,
+    "markets": 25925,
+    "finalMinute": 0.124101,
+    "ordinaryMinutes": 0.121622
+   },
+   "only ETH": {
+    "value": 0.0257832,
+    "expected": 0,
+    "se": 0.155763,
+    "z": 0.165528,
+    "low": -0.274923,
+    "high": 0.325319,
+    "p": 0.868528,
+    "detectable": 0.436137,
+    "days": 59,
+    "markets": 437,
+    "finalMinute": 0.0249298,
+    "ordinaryMinutes": -0.000853408
+   },
+   "only SOL": {
+    "value": -0.0858968,
+    "expected": 0,
+    "se": 0.155405,
+    "z": -0.552728,
+    "low": -0.382654,
+    "high": 0.225883,
+    "p": 0.58045,
+    "detectable": 0.435134,
+    "days": 59,
+    "markets": 469,
+    "finalMinute": -0.0722815,
+    "ordinaryMinutes": 0.0136153
+   },
+   "only XRP": {
+    "value": 0.0180881,
+    "expected": 0,
+    "se": 0.163293,
+    "z": 0.110771,
+    "low": -0.297754,
+    "high": 0.335534,
+    "p": 0.911798,
+    "detectable": 0.457219,
+    "days": 59,
+    "markets": 464,
+    "finalMinute": 0.178288,
+    "ordinaryMinutes": 0.1602
+   },
+   "only DOGE": {
+    "value": -0.271107,
+    "expected": 0,
+    "se": 0.151378,
+    "z": -1.79093,
+    "low": -0.559373,
+    "high": 0.0336126,
+    "p": 0.0733048,
+    "detectable": 0.423858,
+    "days": 59,
+    "markets": 467,
+    "finalMinute": -0.0869988,
+    "ordinaryMinutes": 0.184108
+   },
+   "only BNB": {
+    "value": 0.13056,
+    "expected": 0,
+    "se": 0.102438,
+    "z": 1.27453,
+    "low": -0.0659015,
+    "high": 0.330472,
+    "p": 0.202476,
+    "detectable": 0.286826,
+    "days": 59,
+    "markets": 462,
+    "finalMinute": 0.474326,
+    "ordinaryMinutes": 0.343766
+   },
+   "only HYPE": {
+    "value": 0.0572865,
+    "expected": 0,
+    "se": 0.174757,
+    "z": 0.327807,
+    "low": -0.297017,
+    "high": 0.394441,
+    "p": 0.743058,
+    "detectable": 0.489319,
+    "days": 59,
+    "markets": 441,
+    "finalMinute": 0.193866,
+    "ordinaryMinutes": 0.13658
+   },
+   "only ZEC": {
+    "value": -0.0882496,
+    "expected": 0,
+    "se": 0.203083,
+    "z": -0.43455,
+    "low": -0.498762,
+    "high": 0.280679,
+    "p": 0.663889,
+    "detectable": 0.568632,
+    "days": 59,
+    "markets": 429,
+    "finalMinute": -0.0211635,
+    "ordinaryMinutes": 0.0670861
+   },
+   "only NEAR": {
+    "value": -0.0471559,
+    "expected": 0,
+    "se": 0.13779,
+    "z": -0.34223,
+    "low": -0.307731,
+    "high": 0.242548,
+    "p": 0.732178,
+    "detectable": 0.385812,
+    "days": 59,
+    "markets": 487,
+    "finalMinute": 0.159865,
+    "ordinaryMinutes": 0.207021
+   }
+  },
+  "volume": {
+   "value": 0.0122971,
+   "expected": 0,
+   "se": 0.0203048,
+   "z": 0.605623,
+   "low": -0.0281107,
+   "high": 0.0503348,
+   "p": 0.544765,
+   "detectable": 0.0568534,
+   "days": 59
+  }
+ },
+ "followup": {
+  "line": {
+   "all markets": {
+    "value": 0.0282958,
+    "expected": 0,
+    "se": 0.0100504,
+    "z": 2.81539,
+    "low": 0.00765597,
+    "high": 0.0476112,
+    "p": 0.00487177,
+    "detectable": 0.0281411,
+    "days": 173,
+    "markets": 111851,
+    "right": 7213,
+    "wrong": 5121,
+    "right2": 8866,
+    "wrong2": 3637
+   },
+   "narrower band (0.1)": {
+    "value": 0.0150086,
+    "expected": 0,
+    "se": 0.0172849,
+    "z": 0.868308,
+    "low": -0.0190078,
+    "high": 0.0487102,
+    "p": 0.385226,
+    "detectable": 0.0483976,
+    "days": 173,
+    "markets": 111851,
+    "right": 2533,
+    "wrong": 2131,
+    "right2": 3066,
+    "wrong2": 2070
+   },
+   "July to September": {
+    "value": 0.0241766,
+    "expected": 0,
+    "se": 0.0132305,
+    "z": 1.82734,
+    "low": -0.00197515,
+    "high": 0.0492705,
+    "p": 0.0676484,
+    "detectable": 0.0370454,
+    "days": 91,
+    "markets": 57747,
+    "right": 3688,
+    "wrong": 2668,
+    "right2": 4565,
+    "wrong2": 1966
+   },
+   "October to December": {
+    "value": 0.0326754,
+    "expected": 0,
+    "se": 0.0161387,
+    "z": 2.02466,
+    "low": 0.000515818,
+    "high": 0.0646136,
+    "p": 0.0429019,
+    "detectable": 0.0451883,
+    "days": 82,
+    "markets": 54104,
+    "right": 3525,
+    "wrong": 2453,
+    "right2": 4301,
+    "wrong2": 1671
+   },
+   "after hours": {
+    "value": 0.0312007,
+    "expected": 0,
+    "se": 0.0110983,
+    "z": 2.8113,
+    "low": 0.00846395,
+    "high": 0.0533253,
+    "p": 0.00493422,
+    "detectable": 0.0310753,
+    "days": 173,
+    "markets": 84443,
+    "right": 5804,
+    "wrong": 4121,
+    "right2": 6987,
+    "wrong2": 2867
+   },
+   "business hours": {
+    "value": 0.0163277,
+    "expected": 0,
+    "se": 0.0219031,
+    "z": 0.745448,
+    "low": -0.0264443,
+    "high": 0.0601367,
+    "p": 0.456001,
+    "detectable": 0.0613288,
+    "days": 121,
+    "markets": 27408,
+    "right": 1409,
+    "wrong": 1000,
+    "right2": 1879,
+    "wrong2": 770
+   },
+   "only BTC": {
+    "value": 0.0645524,
+    "expected": 0,
+    "se": 0.0260067,
+    "z": 2.48215,
+    "low": 0.0113533,
+    "high": 0.113736,
+    "p": 0.0130594,
+    "detectable": 0.0728187,
+    "days": 173,
+    "markets": 12320,
+    "right": 901,
+    "wrong": 581,
+    "right2": 995,
+    "wrong2": 322
+   },
+   "only ETH": {
+    "value": 0.0176018,
+    "expected": 0,
+    "se": 0.0304715,
+    "z": 0.577647,
+    "low": -0.0418301,
+    "high": 0.0761989,
+    "p": 0.563503,
+    "detectable": 0.0853202,
+    "days": 173,
+    "markets": 12272,
+    "right": 743,
+    "wrong": 469,
+    "right2": 1043,
+    "wrong2": 285
+   },
+   "only SOL": {
+    "value": 0.0530973,
+    "expected": 0,
+    "se": 0.0326602,
+    "z": 1.62575,
+    "low": -0.0103175,
+    "high": 0.118898,
+    "p": 0.104003,
+    "detectable": 0.0914487,
+    "days": 173,
+    "markets": 12263,
+    "right": 769,
+    "wrong": 474,
+    "right2": 993,
+    "wrong2": 306
+   },
+   "only XRP": {
+    "value": 0.0459374,
+    "expected": 0,
+    "se": 0.0319953,
+    "z": 1.43576,
+    "low": -0.0173789,
+    "high": 0.108108,
+    "p": 0.151072,
+    "detectable": 0.0895867,
+    "days": 172,
+    "markets": 12208,
+    "right": 705,
+    "wrong": 456,
+    "right2": 952,
+    "wrong2": 365
+   },
+   "only DOGE": {
+    "value": 0.0287267,
+    "expected": 0,
+    "se": 0.0316475,
+    "z": 0.907709,
+    "low": -0.03426,
+    "high": 0.0905025,
+    "p": 0.364032,
+    "detectable": 0.0886129,
+    "days": 173,
+    "markets": 12353,
+    "right": 768,
+    "wrong": 520,
+    "right2": 952,
+    "wrong2": 319
+   },
+   "only BNB": {
+    "value": 0.019856,
+    "expected": 0,
+    "se": 0.0277621,
+    "z": 0.715222,
+    "low": -0.0347958,
+    "high": 0.0747754,
+    "p": 0.474472,
+    "detectable": 0.0777338,
+    "days": 173,
+    "markets": 12406,
+    "right": 770,
+    "wrong": 573,
+    "right2": 956,
+    "wrong2": 445
+   },
+   "only HYPE": {
+    "value": 0.0131406,
+    "expected": 0,
+    "se": 0.026682,
+    "z": 0.49249,
+    "low": -0.037884,
+    "high": 0.0654538,
+    "p": 0.622373,
+    "detectable": 0.0747095,
+    "days": 173,
+    "markets": 12696,
+    "right": 860,
+    "wrong": 662,
+    "right2": 1033,
+    "wrong2": 499
+   },
+   "only ZEC": {
+    "value": 0.014152,
+    "expected": 0,
+    "se": 0.0285544,
+    "z": 0.495614,
+    "low": -0.0422567,
+    "high": 0.0715955,
+    "p": 0.620167,
+    "detectable": 0.0799523,
+    "days": 173,
+    "markets": 12707,
+    "right": 844,
+    "wrong": 687,
+    "right2": 970,
+    "wrong2": 564
+   },
+   "only NEAR": {
+    "value": 0.00472509,
+    "expected": 0,
+    "se": 0.0254026,
+    "z": 0.186008,
+    "low": -0.0465166,
+    "high": 0.0546245,
+    "p": 0.852438,
+    "detectable": 0.0711272,
+    "days": 173,
+    "markets": 12626,
+    "right": 853,
+    "wrong": 699,
+    "right2": 972,
+    "wrong2": 532
+   }
+  },
+  "spikes": {
+   "both periods": {
+    "value": 0.929204,
+    "expected": 1,
+    "se": 0.125764,
+    "z": -0.562931,
+    "low": 0.723214,
+    "high": 1.20494,
+    "p": 0.573482,
+    "detectable": 0.352139,
+    "days": 50,
+    "spikes": 105,
+    "minutes": 37952,
+    "ordinarySpikes": 904,
+    "ordinaryMinutes": 303616
+   },
+   "November": {
+    "value": 0.862069,
+    "expected": 1,
+    "se": 0.158741,
+    "z": -0.868907,
+    "low": 0.544503,
+    "high": 1.15315,
+    "p": 0.384898,
+    "detectable": 0.444474,
+    "days": 29,
+    "spikes": 25,
+    "minutes": 22016,
+    "ordinarySpikes": 232,
+    "ordinaryMinutes": 176128
+   },
+   "December": {
+    "value": 0.952381,
+    "expected": 1,
+    "se": 0.180114,
+    "z": -0.264383,
+    "low": 0.693498,
+    "high": 1.38856,
+    "p": 0.791485,
+    "detectable": 0.504319,
+    "days": 21,
+    "spikes": 80,
+    "minutes": 15936,
+    "ordinarySpikes": 672,
+    "ordinaryMinutes": 127488
+   },
+   "after hours": {
+    "value": 0.855814,
+    "expected": 1,
+    "se": 0.0967,
+    "z": -1.49106,
+    "low": 0.690096,
+    "high": 1.07551,
+    "p": 0.135944,
+    "detectable": 0.27076,
+    "days": 50,
+    "spikes": 69,
+    "minutes": 28992,
+    "ordinarySpikes": 645,
+    "ordinaryMinutes": 231936
+   },
+   "business hours": {
+    "value": 1.11197,
+    "expected": 1,
+    "se": 0.301604,
+    "z": 0.371246,
+    "low": 0.571429,
+    "high": 1.69784,
+    "p": 0.710454,
+    "detectable": 0.84449,
+    "days": 35,
+    "spikes": 36,
+    "minutes": 8960,
+    "ordinarySpikes": 259,
+    "ordinaryMinutes": 71680
+   },
+   "3 standard deviations": {
+    "value": 0.877754,
+    "expected": 1,
+    "se": 0.0685893,
+    "z": -1.78229,
+    "low": 0.732824,
+    "high": 0.998205,
+    "p": 0.0747013,
+    "detectable": 0.19205,
+    "days": 50,
+    "spikes": 254,
+    "minutes": 37952,
+    "ordinarySpikes": 2315,
+    "ordinaryMinutes": 303616
+   },
+   "6 standard deviations": {
+    "value": 1.30317,
+    "expected": 1,
+    "se": 0.341779,
+    "z": 0.887028,
+    "low": 0.815789,
+    "high": 2.18182,
+    "p": 0.375064,
+    "detectable": 0.956981,
+    "days": 50,
+    "spikes": 36,
+    "minutes": 37952,
+    "ordinarySpikes": 221,
+    "ordinaryMinutes": 303616
+   }
+  },
+  "straggler": {
+   "both periods": {
+    "value": -0.0242905,
+    "expected": 0,
+    "se": 0.0141346,
+    "z": -1.71852,
+    "low": -0.0513047,
+    "high": 0.0040585,
+    "p": 0.0857027,
+    "detectable": 0.0395769,
+    "days": 50,
+    "markets": 2382,
+    "joined": 0.510076,
+    "price": 0.534366,
+    "cost": 0.024279
+   },
+   "November": {
+    "value": -0.00767092,
+    "expected": 0,
+    "se": 0.0217087,
+    "z": -0.353357,
+    "low": -0.0510925,
+    "high": 0.0331624,
+    "p": 0.723821,
+    "detectable": 0.0607845,
+    "days": 29,
+    "markets": 1331,
+    "joined": 0.528926,
+    "price": 0.536597,
+    "cost": 0.025519
+   },
+   "December": {
+    "value": -0.0453378,
+    "expected": 0,
+    "se": 0.0155427,
+    "z": -2.91697,
+    "low": -0.074634,
+    "high": -0.0141533,
+    "p": 0.00353446,
+    "detectable": 0.0435197,
+    "days": 21,
+    "markets": 1051,
+    "joined": 0.486204,
+    "price": 0.531541,
+    "cost": 0.0227087
+   },
+   "after hours": {
+    "value": -0.0175769,
+    "expected": 0,
+    "se": 0.0178519,
+    "z": -0.984594,
+    "low": -0.0525971,
+    "high": 0.0167809,
+    "p": 0.324824,
+    "detectable": 0.0499853,
+    "days": 50,
+    "markets": 1789,
+    "joined": 0.51649,
+    "price": 0.534067,
+    "cost": 0.0242866
+   },
+   "business hours": {
+    "value": -0.0445447,
+    "expected": 0,
+    "se": 0.0250827,
+    "z": -1.77591,
+    "low": -0.0944657,
+    "high": 0.00514834,
+    "p": 0.0757475,
+    "detectable": 0.0702316,
+    "days": 35,
+    "markets": 593,
+    "joined": 0.490725,
+    "price": 0.53527,
+    "cost": 0.0242562
+   },
+   "thin windows": {
+    "value": -0.0288128,
+    "expected": 0,
+    "se": 0.0326874,
+    "z": -0.881466,
+    "low": -0.093293,
+    "high": 0.033509,
+    "p": 0.378066,
+    "detectable": 0.0915246,
+    "days": 49,
+    "markets": 438,
+    "joined": 0.518265,
+    "price": 0.547078,
+    "cost": 0.0243443
+   }
+  },
+  "stragglerConfirmation": {
+   "value": -0.0210237,
+   "expected": 0,
+   "se": 0.0136844,
+   "z": -1.53633,
+   "low": -0.0467888,
+   "high": 0.00452335,
+   "p": 0.124457,
+   "detectable": 0.0383163,
+   "days": 62,
+   "markets": 2022,
+   "joined": 0.50544,
+   "price": 0.526464,
+   "cost": 0.0294568
+  },
+  "stragglerAllMonths": {
+   "value": -0.0227906,
+   "expected": 0,
+   "se": 0.00997785,
+   "z": -2.28412,
+   "low": -0.0419087,
+   "high": -0.00278298,
+   "p": 0.0223643,
+   "detectable": 0.027938,
+   "days": 112,
+   "markets": 4404,
+   "joined": 0.507947,
+   "price": 0.530738,
+   "cost": 0.0266563
+  },
+  "hours": {
+   "after hours": {
+    "volume": 78419.09,
+    "spread": 0.0050000000000000044,
+    "flipRate": 0.04550002943080817,
+    "pricedRate": 0.04701818823944933,
+    "setups": 16989
+   },
+   "business hours": {
+    "volume": 68858.09,
+    "spread": 0.0050000000000000044,
+    "flipRate": 0.05039112243041659,
+    "pricedRate": 0.046362834273239215,
+    "setups": 5497
+   }
+  }
+ },
+ "links": {
+  "halfYear": {
+   "value": 0.475229,
+   "expected": 0,
+   "se": 0.00732358,
+   "z": 64.8903,
+   "low": 0.461109,
+   "high": 0.489528,
+   "p": 0,
+   "detectable": 0.020506,
+   "days": 174,
+   "windows": 16495,
+   "pairs": [
+    {
+     "a": "BTC",
+     "b": "ETH",
+     "correlation": 0.6609886707471624
+    },
+    {
+     "a": "BTC",
+     "b": "SOL",
+     "correlation": 0.5821569072542806
+    },
+    {
+     "a": "BTC",
+     "b": "XRP",
+     "correlation": 0.540350557611974
+    },
+    {
+     "a": "BTC",
+     "b": "DOGE",
+     "correlation": 0.5467628620570623
+    },
+    {
+     "a": "BTC",
+     "b": "BNB",
+     "correlation": 0.5602045534836673
+    },
+    {
+     "a": "BTC",
+     "b": "HYPE",
+     "correlation": 0.4194400930144273
+    },
+    {
+     "a": "BTC",
+     "b": "ZEC",
+     "correlation": 0.4037139601120289
+    },
+    {
+     "a": "BTC",
+     "b": "NEAR",
+     "correlation": 0.38653360121821195
+    },
+    {
+     "a": "ETH",
+     "b": "SOL",
+     "correlation": 0.611842644575522
+    },
+    {
+     "a": "ETH",
+     "b": "XRP",
+     "correlation": 0.5591205847441071
+    },
+    {
+     "a": "ETH",
+     "b": "DOGE",
+     "correlation": 0.5763635497700973
+    },
+    {
+     "a": "ETH",
+     "b": "BNB",
+     "correlation": 0.5602927227906827
+    },
+    {
+     "a": "ETH",
+     "b": "HYPE",
+     "correlation": 0.4324425040395983
+    },
+    {
+     "a": "ETH",
+     "b": "ZEC",
+     "correlation": 0.4317149532203511
+    },
+    {
+     "a": "ETH",
+     "b": "NEAR",
+     "correlation": 0.4104466897953126
+    },
+    {
+     "a": "SOL",
+     "b": "XRP",
+     "correlation": 0.5726487499876124
+    },
+    {
+     "a": "SOL",
+     "b": "DOGE",
+     "correlation": 0.5971712723811301
+    },
+    {
+     "a": "SOL",
+     "b": "BNB",
+     "correlation": 0.5176482595822698
+    },
+    {
+     "a": "SOL",
+     "b": "HYPE",
+     "correlation": 0.4482723414444248
+    },
+    {
+     "a": "SOL",
+     "b": "ZEC",
+     "correlation": 0.4324606602502412
+    },
+    {
+     "a": "SOL",
+     "b": "NEAR",
+     "correlation": 0.43264603775848975
+    },
+    {
+     "a": "XRP",
+     "b": "DOGE",
+     "correlation": 0.6022946106051086
+    },
+    {
+     "a": "XRP",
+     "b": "BNB",
+     "correlation": 0.490474596726625
+    },
+    {
+     "a": "XRP",
+     "b": "HYPE",
+     "correlation": 0.40414001823760326
+    },
+    {
+     "a": "XRP",
+     "b": "ZEC",
+     "correlation": 0.3998117396408236
+    },
+    {
+     "a": "XRP",
+     "b": "NEAR",
+     "correlation": 0.40559651199326274
+    },
+    {
+     "a": "DOGE",
+     "b": "BNB",
+     "correlation": 0.5138859835655669
+    },
+    {
+     "a": "DOGE",
+     "b": "HYPE",
+     "correlation": 0.43127172850185175
+    },
+    {
+     "a": "DOGE",
+     "b": "ZEC",
+     "correlation": 0.411421899886866
+    },
+    {
+     "a": "DOGE",
+     "b": "NEAR",
+     "correlation": 0.44061086052201953
+    },
+    {
+     "a": "BNB",
+     "b": "HYPE",
+     "correlation": 0.39378289875661443
+    },
+    {
+     "a": "BNB",
+     "b": "ZEC",
+     "correlation": 0.3769102778149445
+    },
+    {
+     "a": "BNB",
+     "b": "NEAR",
+     "correlation": 0.37237168039886914
+    },
+    {
+     "a": "HYPE",
+     "b": "ZEC",
+     "correlation": 0.4025220053286258
+    },
+    {
+     "a": "HYPE",
+     "b": "NEAR",
+     "correlation": 0.3849264413705421
+    },
+    {
+     "a": "ZEC",
+     "b": "NEAR",
+     "correlation": 0.395001395725599
+    }
+   ],
+   "allSame": 0.33833,
+   "allSameIfUnrelated": 0.00391047
+  },
+  "mismatched": {
+   "value": -0.00354484,
+   "expected": 0,
+   "se": 0.00169122,
+   "z": -2.09603,
+   "low": -0.0068192,
+   "high": -0.000155864,
+   "p": 0.0360798,
+   "detectable": 0.00473542,
+   "days": 174,
+   "windows": 16495,
+   "pairs": [
+    {
+     "a": "BTC",
+     "b": "ETH",
+     "correlation": 0.0014419034253294707
+    },
+    {
+     "a": "BTC",
+     "b": "SOL",
+     "correlation": -0.008877922503292035
+    },
+    {
+     "a": "BTC",
+     "b": "XRP",
+     "correlation": -0.011165151666104213
+    },
+    {
+     "a": "BTC",
+     "b": "DOGE",
+     "correlation": -0.0014044296025061832
+    },
+    {
+     "a": "BTC",
+     "b": "BNB",
+     "correlation": -0.021030306796208705
+    },
+    {
+     "a": "BTC",
+     "b": "HYPE",
+     "correlation": -0.013448986668068253
+    },
+    {
+     "a": "BTC",
+     "b": "ZEC",
+     "correlation": -0.003151644441422819
+    },
+    {
+     "a": "BTC",
+     "b": "NEAR",
+     "correlation": -0.0065543770756675826
+    },
+    {
+     "a": "ETH",
+     "b": "SOL",
+     "correlation": 0.003449383697066639
+    },
+    {
+     "a": "ETH",
+     "b": "XRP",
+     "correlation": 0.0009199938830039423
+    },
+    {
+     "a": "ETH",
+     "b": "DOGE",
+     "correlation": 0.0012668151438189096
+    },
+    {
+     "a": "ETH",
+     "b": "BNB",
+     "correlation": 0.013902926762356478
+    },
+    {
+     "a": "ETH",
+     "b": "HYPE",
+     "correlation": -0.00577176601436828
+    },
+    {
+     "a": "ETH",
+     "b": "ZEC",
+     "correlation": -0.004759898088191133
+    },
+    {
+     "a": "ETH",
+     "b": "NEAR",
+     "correlation": -0.0028032844355015394
+    },
+    {
+     "a": "SOL",
+     "b": "XRP",
+     "correlation": -0.0014128413421884613
+    },
+    {
+     "a": "SOL",
+     "b": "DOGE",
+     "correlation": 0.00048621045568708425
+    },
+    {
+     "a": "SOL",
+     "b": "BNB",
+     "correlation": -0.00411274938961038
+    },
+    {
+     "a": "SOL",
+     "b": "HYPE",
+     "correlation": -0.006938013896567241
+    },
+    {
+     "a": "SOL",
+     "b": "ZEC",
+     "correlation": -0.015186796355820965
+    },
+    {
+     "a": "SOL",
+     "b": "NEAR",
+     "correlation": 0.008585070063588445
+    },
+    {
+     "a": "XRP",
+     "b": "DOGE",
+     "correlation": 0.004238092662320824
+    },
+    {
+     "a": "XRP",
+     "b": "BNB",
+     "correlation": -0.0074085858354196905
+    },
+    {
+     "a": "XRP",
+     "b": "HYPE",
+     "correlation": -0.004851332406468093
+    },
+    {
+     "a": "XRP",
+     "b": "ZEC",
+     "correlation": 0.004459951980000505
+    },
+    {
+     "a": "XRP",
+     "b": "NEAR",
+     "correlation": -0.012497546034796785
+    },
+    {
+     "a": "DOGE",
+     "b": "BNB",
+     "correlation": 0.010051413374250823
+    },
+    {
+     "a": "DOGE",
+     "b": "HYPE",
+     "correlation": -0.011027154847337234
+    },
+    {
+     "a": "DOGE",
+     "b": "ZEC",
+     "correlation": 0.004117983954929308
+    },
+    {
+     "a": "DOGE",
+     "b": "NEAR",
+     "correlation": -0.0039584587638551
+    },
+    {
+     "a": "BNB",
+     "b": "HYPE",
+     "correlation": -0.01045173510283893
+    },
+    {
+     "a": "BNB",
+     "b": "ZEC",
+     "correlation": -0.013201366230070549
+    },
+    {
+     "a": "BNB",
+     "b": "NEAR",
+     "correlation": 0.008714268502492135
+    },
+    {
+     "a": "HYPE",
+     "b": "ZEC",
+     "correlation": -0.009891618334569488
+    },
+    {
+     "a": "HYPE",
+     "b": "NEAR",
+     "correlation": -0.005200526493960746
+    },
+    {
+     "a": "ZEC",
+     "b": "NEAR",
+     "correlation": -0.004141890565494809
+    }
+   ],
+   "allSame": 0.00322757,
+   "allSameIfUnrelated": 0.00391082
+  },
+  "withoutBitcoin": {
+   "Bitcoin up": {
+    "value": 0.277831,
+    "expected": 0,
+    "se": 0.006362,
+    "z": 43.6704,
+    "low": 0.265426,
+    "high": 0.290253,
+    "p": 0,
+    "detectable": 0.0178136,
+    "days": 174,
+    "windows": 8138,
+    "pairs": [
+     {
+      "a": "ETH",
+      "b": "SOL",
+      "correlation": 0.3794178049655327
+     },
+     {
+      "a": "ETH",
+      "b": "XRP",
+      "correlation": 0.298682673524435
+     },
+     {
+      "a": "ETH",
+      "b": "DOGE",
+      "correlation": 0.34382286294179143
+     },
+     {
+      "a": "ETH",
+      "b": "BNB",
+      "correlation": 0.29962855270419725
+     },
+     {
+      "a": "ETH",
+      "b": "HYPE",
+      "correlation": 0.2426507942129023
+     },
+     {
+      "a": "ETH",
+      "b": "ZEC",
+      "correlation": 0.24803899222390302
+     },
+     {
+      "a": "ETH",
+      "b": "NEAR",
+      "correlation": 0.23266767929167634
+     },
+     {
+      "a": "SOL",
+      "b": "XRP",
+      "correlation": 0.35932795382406735
+     },
+     {
+      "a": "SOL",
+      "b": "DOGE",
+      "correlation": 0.39452453318208336
+     },
+     {
+      "a": "SOL",
+      "b": "BNB",
+      "correlation": 0.2857610982721186
+     },
+     {
+      "a": "SOL",
+      "b": "HYPE",
+      "correlation": 0.26198669091213733
+     },
+     {
+      "a": "SOL",
+      "b": "ZEC",
+      "correlation": 0.27229427675959106
+     },
+     {
+      "a": "SOL",
+      "b": "NEAR",
+      "correlation": 0.28452954618987714
+     },
+     {
+      "a": "XRP",
+      "b": "DOGE",
+      "correlation": 0.4158369056177408
+     },
+     {
+      "a": "XRP",
+      "b": "BNB",
+      "correlation": 0.25258977196963533
+     },
+     {
+      "a": "XRP",
+      "b": "HYPE",
+      "correlation": 0.21578926435392234
+     },
+     {
+      "a": "XRP",
+      "b": "ZEC",
+      "correlation": 0.22307359924076023
+     },
+     {
+      "a": "XRP",
+      "b": "NEAR",
+      "correlation": 0.25101117246557725
+     },
+     {
+      "a": "DOGE",
+      "b": "BNB",
+      "correlation": 0.29384325578743586
+     },
+     {
+      "a": "DOGE",
+      "b": "HYPE",
+      "correlation": 0.2674973378327196
+     },
+     {
+      "a": "DOGE",
+      "b": "ZEC",
+      "correlation": 0.24553791412830758
+     },
+     {
+      "a": "DOGE",
+      "b": "NEAR",
+      "correlation": 0.29090867196696374
+     },
+     {
+      "a": "BNB",
+      "b": "HYPE",
+      "correlation": 0.18878391271524514
+     },
+     {
+      "a": "BNB",
+      "b": "ZEC",
+      "correlation": 0.2045123436048652
+     },
+     {
+      "a": "BNB",
+      "b": "NEAR",
+      "correlation": 0.19872582810583486
+     },
+     {
+      "a": "HYPE",
+      "b": "ZEC",
+      "correlation": 0.2818778273214723
+     },
+     {
+      "a": "HYPE",
+      "b": "NEAR",
+      "correlation": 0.2666734572141253
+     },
+     {
+      "a": "ZEC",
+      "b": "NEAR",
+      "correlation": 0.279277597902288
+     }
+    ],
+    "allSame": 0.346981,
+    "allSameIfUnrelated": 0.105669
+   },
+   "Bitcoin down": {
+    "value": 0.286438,
+    "expected": 0,
+    "se": 0.00591531,
+    "z": 48.4231,
+    "low": 0.274215,
+    "high": 0.297725,
+    "p": 0,
+    "detectable": 0.0165629,
+    "days": 174,
+    "windows": 8353,
+    "pairs": [
+     {
+      "a": "ETH",
+      "b": "SOL",
+      "correlation": 0.3649556577315357
+     },
+     {
+      "a": "ETH",
+      "b": "XRP",
+      "correlation": 0.3394616789964603
+     },
+     {
+      "a": "ETH",
+      "b": "DOGE",
+      "correlation": 0.3405774654922135
+     },
+     {
+      "a": "ETH",
+      "b": "BNB",
+      "correlation": 0.311269269807686
+     },
+     {
+      "a": "ETH",
+      "b": "HYPE",
+      "correlation": 0.21349069378301025
+     },
+     {
+      "a": "ETH",
+      "b": "ZEC",
+      "correlation": 0.2323693945597536
+     },
+     {
+      "a": "ETH",
+      "b": "NEAR",
+      "correlation": 0.21541888458576808
+     },
+     {
+      "a": "SOL",
+      "b": "XRP",
+      "correlation": 0.3943450178134527
+     },
+     {
+      "a": "SOL",
+      "b": "DOGE",
+      "correlation": 0.42427869350508324
+     },
+     {
+      "a": "SOL",
+      "b": "BNB",
+      "correlation": 0.2828559757366951
+     },
+     {
+      "a": "SOL",
+      "b": "HYPE",
+      "correlation": 0.29060814951298913
+     },
+     {
+      "a": "SOL",
+      "b": "ZEC",
+      "correlation": 0.25869159694677474
+     },
+     {
+      "a": "SOL",
+      "b": "NEAR",
+      "correlation": 0.26902687772570744
+     },
+     {
+      "a": "XRP",
+      "b": "DOGE",
+      "correlation": 0.4542349512793963
+     },
+     {
+      "a": "XRP",
+      "b": "BNB",
+      "correlation": 0.28488841583932906
+     },
+     {
+      "a": "XRP",
+      "b": "HYPE",
+      "correlation": 0.2481803399080777
+     },
+     {
+      "a": "XRP",
+      "b": "ZEC",
+      "correlation": 0.24883273337062795
+     },
+     {
+      "a": "XRP",
+      "b": "NEAR",
+      "correlation": 0.2559050178733284
+     },
+     {
+      "a": "DOGE",
+      "b": "BNB",
+      "correlation": 0.3044063262815746
+     },
+     {
+      "a": "DOGE",
+      "b": "HYPE",
+      "correlation": 0.2637942180975966
+     },
+     {
+      "a": "DOGE",
+      "b": "ZEC",
+      "correlation": 0.25248101970477865
+     },
+     {
+      "a": "DOGE",
+      "b": "NEAR",
+      "correlation": 0.3026995208243765
+     },
+     {
+      "a": "BNB",
+      "b": "HYPE",
+      "correlation": 0.23237598535757809
+     },
+     {
+      "a": "BNB",
+      "b": "ZEC",
+      "correlation": 0.19370382408351036
+     },
+     {
+      "a": "BNB",
+      "b": "NEAR",
+      "correlation": 0.20887442277669338
+     },
+     {
+      "a": "HYPE",
+      "b": "ZEC",
+      "correlation": 0.2798373282292483
+     },
+     {
+      "a": "HYPE",
+      "b": "NEAR",
+      "correlation": 0.26541902408298
+     },
+     {
+      "a": "ZEC",
+      "b": "NEAR",
+      "correlation": 0.28727589964075495
+     }
+    ],
+    "allSame": 0.355063,
+    "allSameIfUnrelated": 0.105124
+   }
+  }
+ },
+ "ease": [
+  {
+   "coin": "ETH",
+   "traded": 0.33979821605657623,
+   "moved": 0.7491443077941711,
+   "equalTrading": 0.9779793844432183
+  },
+  {
+   "coin": "SOL",
+   "traded": 0.4693711841720686,
+   "moved": 0.7936225367807209,
+   "equalTrading": 0.947393334262125
+  },
+  {
+   "coin": "XRP",
+   "traded": 0.41599841498847867,
+   "moved": 0.7950962217896739,
+   "equalTrading": 0.9743521358940376
+  },
+  {
+   "coin": "DOGE",
+   "traded": 0.38149769675602,
+   "moved": 0.8534895108617107,
+   "equalTrading": 0.928021552508192
+  },
+  {
+   "coin": "BNB",
+   "traded": 0.679200712426204,
+   "moved": 0.8893818799814713,
+   "equalTrading": 0.9036187940415658
+  },
+  {
+   "coin": "HYPE",
+   "traded": 0.3998116799311041,
+   "moved": 0.7393868337886925,
+   "equalTrading": 0.8914566199298215
+  },
+  {
+   "coin": "ZEC",
+   "traded": 0.371923542319075,
+   "moved": 0.7748669712507786,
+   "equalTrading": 0.930882283450616
+  },
+  {
+   "coin": "NEAR",
+   "traded": 0.4300825000312522,
+   "moved": 0.8300434861965126,
+   "equalTrading": 0.8986411838461644
+  }
+ ],
+ "launch": {
+  "new on Kalshi (ZEC, NEAR)": {
+   "before": {
+    "value": 0.18525479356933128,
+    "expected": 0,
+    "se": 0.0901997859856533,
+    "z": 2.053827418158142,
+    "low": 0.018649537757782553,
+    "high": 0.37562621263403434,
+    "p": 0.03999239823670453,
+    "detectable": 0.25255940075982924,
+    "days": 29,
+    "markets": 1688,
+    "finalMinute": 0.25078489107465524,
+    "ordinaryMinutes": 0.06553009750532394
+   },
+   "after": {
+    "value": 0.07957263860799654,
+    "expected": 0,
+    "se": 0.11022862420026616,
+    "z": 0.7218872519303784,
+    "low": -0.1255044932645114,
+    "high": 0.31902679733474326,
+    "p": 0.47036379958449537,
+    "detectable": 0.3086401477607452,
+    "days": 31,
+    "markets": 1360,
+    "finalMinute": 0.20951584552643487,
+    "ordinaryMinutes": 0.12994320691843833
+   },
+   "change": -0.10568215496133473,
+   "low": -0.3848452720519525,
+   "high": 0.17348096212928302,
+   "z": -0.7419928029281115
+  },
+  "already there (DOGE, HYPE)": {
+   "before": {
+    "value": 0.07627341232307153,
+    "expected": 0,
+    "se": 0.11001425604002474,
+    "z": 0.693304804927483,
+    "low": -0.14030790522280048,
+    "high": 0.29406325463128374,
+    "p": 0.4881182883023163,
+    "detectable": 0.3080399169120692,
+    "days": 29,
+    "markets": 1114,
+    "finalMinute": 0.20848646135276364,
+    "ordinaryMinutes": 0.1322130490296921
+   },
+   "after": {
+    "value": 0.0630781544701233,
+    "expected": 0,
+    "se": 0.11438029170928832,
+    "z": 0.5514774750745018,
+    "low": -0.16723553144568154,
+    "high": 0.27955332536890676,
+    "p": 0.5813064035809894,
+    "detectable": 0.32026481678600727,
+    "days": 31,
+    "markets": 1250,
+    "finalMinute": 0.12332936342318075,
+    "ordinaryMinutes": 0.060251208953057446
+   },
+   "change": -0.013195257852948228,
+   "low": -0.3242490959714691,
+   "high": 0.29785858026557266,
+   "z": -0.083145430862435
+  }
+ }
+}

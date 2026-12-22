@@ -32,6 +32,28 @@ It takes a few seconds and prints the simulated and real numbers next to each ot
 
 > **Research and paper trading only. Not financial advice.** Nothing in this repository places, modifies, or cancels real orders. There is no order-placement code. The "paper desk" simulates fills against captured market data.
 
+## Can someone flip one coin at the last minute?
+
+Kalshi runs the same 15-minute market on nine coins, and they usually finish together: all nine went the same way in
+33.8% of windows, against 0.4% if they were unrelated. My theory was that someone could use that. Let everything look
+settled, push one thinly traded coin across the line in the last minutes, and collect.
+
+So I wrote down the tests and what would prove me wrong, [committed them](src/research/cross-crypto/PLAN.md), and only then
+looked at the results.
+
+![Estimates for the lone-flip and fading tests sit on the fair line in every period and group](docs/cross-crypto.svg)
+
+- **The coins are linked.** That held in every period, and it isn't only Bitcoin leading the rest.
+- **I found no sign that anyone flips them.** Lone coins flipped 1,279 times when their prices implied 1,249, and late moves
+  did not fade the way a push would. Pushes in more than about 1 in 200 of these cases would have shown up.
+- **After hours is thinner, but not less predictable.** Each dollar goes with a bigger move because less money trades then.
+  Kalshi's prices stayed as accurate as during the day.
+- **One lead is still open.** When most coins agree and one is undecided, people may overpay for it to join them. The gap was
+  about 2 points twice, but the test on fresh data could not rule out chance, so I don't count it.
+
+The [full report](reports/cross-crypto-2026-12-22.md) covers what these tests can't see: rare or careful manipulation, and
+who was trading. The method is checked on simulated markets, where it has to clear fair ones and catch planted pushes.
+
 ## What's here
 
 A data-collection and research system for [Kalshi](https://kalshi.com)'s 15-minute and hourly Bitcoin prediction markets. It captures live order books and index inputs, backfills everything the venues expose historically, stores it all in PostgreSQL, and runs the statistical studies.
@@ -147,7 +169,7 @@ Defined in [`db/schema.sql`](db/schema.sql) and applied by `scripts/migrate.js`.
 src/collectors/   live WebSocket collectors (Kalshi books/trades; exchange + relay price feeds)
 src/backfill/     resumable historical backfills (Kalshi; Coinbase/Kraken spot history)
 src/research/     studies, the fair-market demo, fair-value models (analytic + Monte Carlo), dislocation
-                  monitor, paper engine
+                  monitor, paper engine; cross-crypto/ has its own plan, downloader and tests
 src/report/       data-quality report and the live board (HTTP + SSE) with paper desk and rules pages
 src/lib/          config + startup checks, pg pool/partitions/buffered inserts, Kalshi auth/REST helpers,
                   pure helpers (fees, statistics, the dip rule, time windows, order book, paper-fill
@@ -200,7 +222,7 @@ node test/run.js fees    # only test files whose name contains "fees"
 npm run check            # node --check on every JavaScript file (what CI also runs)
 ```
 
-[`test/run.js`](test/run.js) runs every `test/*.test.js` in its own process: **661 checks in 16 files**, a few seconds, with no database, network or credentials (synthetic data and fake query functions only). CI runs the same thing on every push and pull request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml): Node 20, `npm ci`, `node --check` on every JavaScript file, `npm test`).
+[`test/run.js`](test/run.js) runs every `test/*.test.js` in its own process: **689 checks in 17 files**, a few seconds, with no database, network or credentials (synthetic data and fake query functions only). CI runs the same thing on every push and pull request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml): Node 20, `npm ci`, `node --check` on every JavaScript file, `npm test`).
 
 | Test file | What it pins down |
 | --- | --- |
@@ -210,6 +232,7 @@ npm run check            # node --check on every JavaScript file (what CI also r
 | `calibration.test.js` | Price/time bucket boundaries, the per-candle accumulator, Wilson/z cells, Brier, log loss, drawdown and t-stats, clustering by market |
 | `backtest.test.js` | Look-ahead-free fills: decide at minute *t*, fill at the next minute's opening quote with the exact fee, one trade per market, outcomes and later rows never influence a decision; day split; logistic fit; dip, prefix-quote and lead-lag rules |
 | `phantom-edge.test.js` | The demo's simulated prices are fair in every price range, the average-quote test finds an edge in them anyway, the tradable tests don't, and the "real" column matches the published reports |
+| `cross-crypto.test.js` | The nine-coin study on simulated markets: fair ones come out clean, planted pushes are caught, settings fitted on one period are reused unchanged on the others |
 | `dataset.test.js` | Model rows (quote at *t*, fill quote from the next candle), settlement screens, path statistics and prefix rows, freshness rules, Monte Carlo fair value vs the analytic one |
 | `config.test.js`, `env.test.js`, `startup.test.js` | Environment parsing and validation, agreement with `.env.example`, key-file checks, and that every entry point refuses to start on a missing setting without connecting to anything |
 | `db.test.js` | Insert chunking under the 65535-parameter limit, which database failures are retried, re-queueing unwritten rows, market-row mapping, partitions, backoff |

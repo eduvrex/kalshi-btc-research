@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 496" width="1000" height="496" role="img" aria-label="Estimates and 95% intervals for the lone-flip and push-and-fade tests, by period and group." font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1000" height="496" fill="#f3f4f6"/>
+<text x="32" y="46" font-size="24" fill="#1b1e23" text-anchor="start" font-weight="600">Do lone coins get flipped at the last minute?</text>
+<text x="32" y="96" font-size="18" fill="#1b1e23" text-anchor="start" font-weight="600">Flips compared with the price</text>
+<text x="32" y="120" font-size="16" fill="#5b6470" text-anchor="start" font-weight="400">Blue line: exactly as often as priced</text>
+<path d="M222 142V400" stroke="#d3d7dd"/>
+<text x="222" y="422" font-size="15" fill="#5b6470" text-anchor="middle" font-weight="400">0.5×</text>
+<path d="M284.5 142V400" stroke="#d3d7dd"/>
+<text x="284.5" y="422" font-size="15" fill="#5b6470" text-anchor="middle" font-weight="400">0.75×</text>
+<path d="M347 142V400" stroke="#d3d7dd"/>
+<text x="347" y="422" font-size="15" fill="#5b6470" text-anchor="middle" font-weight="400">1×</text>
+<path d="M409.5 142V400" stroke="#d3d7dd"/>
+<text x="409.5" y="422" font-size="15" fill="#5b6470" text-anchor="middle" font-weight="400">1.25×</text>
+<path d="M472 142V400" stroke="#d3d7dd"/>
+<text x="472" y="422" font-size="15" fill="#5b6470" text-anchor="middle" font-weight="400">1.5×</text>
+<path d="M347 142V400" stroke="#2f6496" stroke-width="3"/>
+<text x="32" y="167" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="400">Late October</text>
+<path d="M346.7 162H435.8" stroke="#1b1e23" stroke-width="3"/><circle cx="390.7" cy="162" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="32" y="211" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="400">November</text>
+<path d="M321.7 206H378.7" stroke="#1b1e23" stroke-width="3"/><circle cx="349.7" cy="206" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="32" y="255" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="400">December</text>
+<path d="M305.8 250H377.7" stroke="#1b1e23" stroke-width="3"/><circle cx="341.0" cy="250" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="32" y="299" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="600">All three together</text>
+<path d="M333.1 294H373.4" stroke="#1b1e23" stroke-width="3"/><circle cx="353.1" cy="294" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="32" y="343" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="400">After hours</text>
+<path d="M323.2 338H372.5" stroke="#1b1e23" stroke-width="3"/><circle cx="347.4" cy="338" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="32" y="387" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="400">Thin windows</text>
+<path d="M333.2 382H389.9" stroke="#1b1e23" stroke-width="3"/><circle cx="362.7" cy="382" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="520" y="96" font-size="18" fill="#1b1e23" text-anchor="start" font-weight="600">Final-minute moves that faded</text>
+<text x="520" y="120" font-size="16" fill="#5b6470" text-anchor="start" font-weight="400">Blue line: no more than ordinary moves</text>
+<path d="M723.8888888888889 142V400" stroke="#d3d7dd"/>
+<text x="723.8888888888889" y="422" font-size="15" fill="#5b6470" text-anchor="middle" font-weight="400">-40%</text>
+<path d="M779.4444444444445 142V400" stroke="#d3d7dd"/>
+<text x="779.4444444444445" y="422" font-size="15" fill="#5b6470" text-anchor="middle" font-weight="400">-20%</text>
+<path d="M835 142V400" stroke="#d3d7dd"/>
+<text x="835" y="422" font-size="15" fill="#5b6470" text-anchor="middle" font-weight="400">0%</text>
+<path d="M890.5555555555555 142V400" stroke="#d3d7dd"/>
+<text x="890.5555555555555" y="422" font-size="15" fill="#5b6470" text-anchor="middle" font-weight="400">+20%</text>
+<path d="M946.1111111111111 142V400" stroke="#d3d7dd"/>
+<text x="946.1111111111111" y="422" font-size="15" fill="#5b6470" text-anchor="middle" font-weight="400">+40%</text>
+<path d="M835 142V400" stroke="#2f6496" stroke-width="3"/>
+<text x="520" y="167" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="400">Late October</text>
+<path d="M780.9 162H939.4" stroke="#1b1e23" stroke-width="3"/><circle cx="865.8" cy="162" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="520" y="211" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="400">November</text>
+<path d="M797.8 206H886.1" stroke="#1b1e23" stroke-width="3"/><circle cx="841.1" cy="206" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="520" y="255" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="400">December</text>
+<path d="M761.1 250H843.6" stroke="#1b1e23" stroke-width="3"/><circle cx="800.1" cy="250" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="520" y="299" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="600">All three together</text>
+<path d="M798.1 294H855.1" stroke="#1b1e23" stroke-width="3"/><circle cx="825.9" cy="294" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="520" y="343" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="400">After hours</text>
+<path d="M793.7 338H866.2" stroke="#1b1e23" stroke-width="3"/><circle cx="830.0" cy="338" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="520" y="387" font-size="16" fill="#1b1e23" text-anchor="start" font-weight="400">Thin windows</text>
+<path d="M746.1 382H880.0" stroke="#1b1e23" stroke-width="3"/><circle cx="813.4" cy="382" r="6" fill="#1b1e23" stroke="#f3f4f6" stroke-width="2"/>
+<text x="32" y="470" font-size="16" fill="#5b6470" text-anchor="start" font-weight="400">Dots are estimates and bars are 95% intervals. The thesis predicts dots clearly to the right of both blue lines.</text>
+</svg>
