@@ -16,14 +16,11 @@
 const config = require('../lib/config');
 const log = require('../lib/log');
 const db = require('../lib/db');
+const { utcDayKey, utcDayStartMs, WINDOW_S, SETTLE_AVG_S } = require('../lib/windows');
 
 const MARKS = [3, 6, 9, 12];
 const MIN_COVERAGE = 750; // of 900 seconds
 const MIN_ANCHOR = 30;    // of 60 pre-open seconds
-
-function dayKey(d) {
-  return d.toISOString().slice(0, 10);
-}
 
 async function loadKrakenDay(dayStartMs, dayEndMs) {
   const res = await db.pool.query(
@@ -41,7 +38,7 @@ const FF_CAP_S = 30; // Kraken bars are trade-driven and sparse; no trade = pric
 
 function processWindow(m, bars) {
   const closeSec = Math.floor(new Date(m.close_time).getTime() / 1000);
-  const openSec = closeSec - 900;
+  const openSec = closeSec - WINDOW_S;
 
   // One forward-filled walk over anchor window + trading window.
   let lastVal;
@@ -57,7 +54,7 @@ function processWindow(m, bars) {
 
   let aSum = 0;
   let aN = 0;
-  for (let s = openSec - 60; s < openSec; s++) {
+  for (let s = openSec - SETTLE_AVG_S; s < openSec; s++) {
     const v = sample(s);
     if (v !== undefined) {
       aSum += v;
@@ -139,7 +136,7 @@ async function main() {
 
   const byDay = new Map();
   for (const m of markets) {
-    const k = dayKey(new Date(m.close_time));
+    const k = utcDayKey(m.close_time);
     if (!byDay.has(k)) byDay.set(k, []);
     byDay.get(k).push(m);
   }
@@ -147,7 +144,7 @@ async function main() {
   let done = 0;
   let skipped = 0;
   for (const [day, dayMarkets] of byDay) {
-    const dayStartMs = new Date(`${day}T00:00:00Z`).getTime();
+    const dayStartMs = utcDayStartMs(day);
     const bars = await loadKrakenDay(dayStartMs, dayStartMs + 86400000);
     const statBuf = [];
     const prefBuf = [];
@@ -178,7 +175,11 @@ async function main() {
   await db.pool.end();
 }
 
-main().catch((err) => {
-  log.error('fatal', err);
-  process.exit(1);
-});
+module.exports = { processWindow, MARKS, MIN_COVERAGE, MIN_ANCHOR, FF_CAP_S };
+
+if (require.main === module) {
+  main().catch((err) => {
+    log.error('fatal', err);
+    process.exit(1);
+  });
+}

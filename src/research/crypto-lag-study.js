@@ -228,7 +228,11 @@ async function main() {
   await db.pool.end();
 }
 
-main().catch((err) => {
-  log.error('fatal', err);
-  process.exit(1);
-});
+module.exports = { backtest, btcAt, bucketOf, BPS_EDGES, FF_CAP_S };
+
+if (require.main === module) {
+  main().catch((err) => {
+    log.error('fatal', err);
+    process.exit(1);
+  });
+}

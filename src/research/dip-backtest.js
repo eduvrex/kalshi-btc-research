@@ -22,6 +22,7 @@ const config = require('../lib/config');
 const db = require('../lib/db');
 const log = require('../lib/log');
 const { feePerContract, wilson } = require('./calibration');
+const { tradeStats } = require('../lib/metrics');
 
 const DIP_MID = 0.15;
 const MIN_LEFT = 2;
@@ -40,8 +41,7 @@ function summariseTrades(trades) {
   const n = trades.length;
   if (!n) return null;
   const pnls = trades.map((t) => t.pnl);
-  const mean = pnls.reduce((s, v) => s + v, 0) / n;
-  const sd = n > 1 ? Math.sqrt(pnls.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1)) : 0;
+  const { mean, tstat } = tradeStats(pnls);
   const wins = trades.filter((t) => t.y === 1).length;
   const meanCost = trades.reduce((s, t) => s + t.cost, 0) / n;
   const [lo, hi] = wilson(wins, n);
@@ -53,7 +53,7 @@ function summariseTrades(trades) {
     meanCost,
     mean,
     total: mean * n,
-    tstat: sd > 0 ? (mean / sd) * Math.sqrt(n) : null,
+    tstat,
     retOnRisk: mean / meanCost
   };
 }
@@ -66,6 +66,39 @@ function tradeLine(label, s) {
     `${s.total >= 0 ? '+' : ''}$${fmt(s.total, 2)} | ${s.tstat === null ? '—' : s.tstat.toFixed(2)} | ` +
     `${(s.retOnRisk * 100).toFixed(1)}% |`
   );
+}
+
+// One market's dip trade, look-ahead-free. rows: that market's candles in
+// time order: { mins_left, bid_close, ask_close, ask_open, pe (period end,
+// epoch s), y }. The signal is the first candle whose CLOSE state has a sane
+// two-sided book, mid <= DIP_MID and MIN_LEFT..MAX_LEFT minutes to close; the
+// fill is the NEXT candle's opening ask (only if that candle is the adjacent
+// minute) plus the exact taker fee. Returns null when there is no signal,
+// otherwise { frictionless, filled | null, slippage }.
+function dipTradeForMarket(rows) {
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const mins = Number(r.mins_left);
+    if (mins < MIN_LEFT || mins > MAX_LEFT) continue;
+    const bid = r.bid_close;
+    const ask = r.ask_close;
+    if (bid === null || ask === null) continue;
+    if (!(ask > bid) || !(ask > 0) || !(ask < 1) || !(bid >= 0)) continue;
+    const mid = (bid + ask) / 2;
+    if (mid > DIP_MID) continue;
+    // Signal at candle close i; one trade per market, then stop.
+    const frictionless = { y: r.y, cost: mid, pnl: r.y ? 1 - mid : -mid };
+    const next = rows[i + 1];
+    const nextIsAdjacent = next && Number(next.pe) - Number(r.pe) === 60;
+    const fillAsk = nextIsAdjacent ? next.ask_open : null;
+    if (fillAsk === null || !(fillAsk > 0) || !(fillAsk < 1)) {
+      return { frictionless, filled: null, slippage: 0 };
+    }
+    const fee = feePerContract(fillAsk);
+    const cost = fillAsk + fee;
+    return { frictionless, filled: { y: r.y, cost, pnl: r.y ? 1 - cost : -cost }, slippage: fillAsk - mid };
+  }
+  return null;
 }
 
 async function runSeries(seriesTicker) {
@@ -93,45 +126,29 @@ async function runSeries(seriesTicker) {
   let unfillable = 0;
   let slippageSum = 0;
 
-  let curMarket = null;
-  let rows = [];
-  const processMarket = () => {
-    for (let i = 0; i < rows.length; i++) {
-      const r = rows[i];
-      const mins = Number(r.mins_left);
-      if (mins < MIN_LEFT || mins > MAX_LEFT) continue;
-      const bid = r.bid_close;
-      const ask = r.ask_close;
-      if (bid === null || ask === null) continue;
-      if (!(ask > bid) || !(ask > 0) || !(ask < 1) || !(bid >= 0)) continue;
-      const mid = (bid + ask) / 2;
-      if (mid > DIP_MID) continue;
-      // Signal at candle close i; one trade per market, then stop.
-      signals += 1;
-      frictionless.push({ y: r.y, cost: mid, pnl: r.y ? 1 - mid : -mid });
-      const next = rows[i + 1];
-      const nextIsAdjacent = next && Number(next.pe) - Number(r.pe) === 60;
-      const fillAsk = nextIsAdjacent ? next.ask_open : null;
-      if (fillAsk === null || !(fillAsk > 0) || !(fillAsk < 1)) {
-        unfillable += 1;
-      } else {
-        const fee = feePerContract(fillAsk);
-        const cost = fillAsk + fee;
-        filled.push({ y: r.y, cost, pnl: r.y ? 1 - cost : -cost });
-        slippageSum += fillAsk - mid;
-      }
-      return;
+  const processMarket = (rows) => {
+    const t = dipTradeForMarket(rows);
+    if (!t) return;
+    signals += 1;
+    frictionless.push(t.frictionless);
+    if (t.filled === null) {
+      unfillable += 1;
+    } else {
+      filled.push(t.filled);
+      slippageSum += t.slippage;
     }
   };
+  let curMarket = null;
+  let rows = [];
   for (const r of res.rows) {
     if (r.market_ticker !== curMarket) {
-      if (curMarket !== null) processMarket();
+      if (curMarket !== null) processMarket(rows);
       curMarket = r.market_ticker;
       rows = [];
     }
     rows.push(r);
   }
-  if (curMarket !== null) processMarket();
+  if (curMarket !== null) processMarket(rows);
 
   return { signals, unfillable, filled, frictionless, slippageSum };
 }
@@ -176,7 +193,11 @@ async function main() {
   await db.pool.end();
 }
 
-main().catch((err) => {
-  log.error('fatal', err);
-  process.exit(1);
-});
+module.exports = { dipTradeForMarket, summariseTrades, DIP_MID, MIN_LEFT, MAX_LEFT };
+
+if (require.main === module) {
+  main().catch((err) => {
+    log.error('fatal', err);
+    process.exit(1);
+  });
+}

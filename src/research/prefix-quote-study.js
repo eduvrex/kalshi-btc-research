@@ -23,7 +23,8 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../lib/db');
 const log = require('../lib/log');
-const { feePerContract, wilson } = require('./calibration');
+const { feePerContract } = require('./calibration');
+const { tradeStats } = require('../lib/metrics');
 
 const TRAIN_FRAC = 0.6;
 const MARKS = [3, 6, 9, 12];
@@ -85,12 +86,38 @@ function empiricalLookup(trainByMark, mark, f, w) {
   return { n, p: n ? k / n : null };
 }
 
+// One window's disagreement trade (section B). arr: that window's test-period
+// observations ordered by mark: { mark, f, w, y, mid, fill_bid, fill_ask }.
+// Walks the marks in time order and, at the FIRST mark where the empirical
+// rate (built from TRAIN days only, via trainByMark) differs from the quoted
+// mid by more than `threshold` (with enough neighbours), takes the empirical
+// side at the NEXT candle's opening quote plus the exact taker fee. At most
+// one trade per window; if that fill quote is unusable the window gets no
+// trade (later marks are not tried). Returns a trade or null.
+function disagreementTrade(arr, trainByMark, threshold) {
+  for (const r of arr) {
+    const emp = empiricalLookup(trainByMark, r.mark, r.f, r.w);
+    if (emp.n < MIN_NEIGHBORS || emp.p === null) continue;
+    const gap = emp.p - r.mid;
+    if (Math.abs(gap) <= threshold) continue;
+    if (gap > 0) {
+      if (r.fill_ask === null || !(r.fill_ask > 0 && r.fill_ask < 1)) return null;
+      const cost = r.fill_ask + feePerContract(r.fill_ask);
+      return { side: 'yes', cost, won: r.y === 1, pnl: r.y ? 1 - cost : -cost };
+    }
+    if (r.fill_bid === null || !(r.fill_bid >= 0 && r.fill_bid < 1)) return null;
+    const px = 1 - r.fill_bid;
+    const cost = px + feePerContract(px);
+    return { side: 'no', cost, won: r.y === 0, pnl: r.y ? -cost : 1 - cost };
+  }
+  return null;
+}
+
 function summarise(trades) {
   const n = trades.length;
   if (!n) return null;
   const pnls = trades.map((t) => t.pnl);
-  const mean = pnls.reduce((s, v) => s + v, 0) / n;
-  const sd = n > 1 ? Math.sqrt(pnls.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1)) : 0;
+  const { mean, tstat } = tradeStats(pnls);
   const meanCost = trades.reduce((s, t) => s + t.cost, 0) / n;
   return {
     n,
@@ -98,7 +125,7 @@ function summarise(trades) {
     meanCost,
     mean,
     total: mean * n,
-    tstat: sd > 0 ? (mean / sd) * Math.sqrt(n) : null,
+    tstat,
     retOnRisk: mean / meanCost
   };
 }
@@ -164,23 +191,8 @@ async function main() {
   for (const th of THRESHOLDS) {
     const trades = [];
     for (const arr of testByTicker.values()) {
-      for (const r of arr) {
-        const emp = empiricalLookup(trainByMark, r.mark, r.f, r.w);
-        if (emp.n < MIN_NEIGHBORS || emp.p === null) continue;
-        const gap = emp.p - r.mid;
-        if (Math.abs(gap) <= th) continue;
-        if (gap > 0) {
-          if (r.fill_ask === null || !(r.fill_ask > 0 && r.fill_ask < 1)) break;
-          const cost = r.fill_ask + feePerContract(r.fill_ask);
-          trades.push({ side: 'yes', cost, won: r.y === 1, pnl: r.y ? 1 - cost : -cost });
-        } else {
-          if (r.fill_bid === null || !(r.fill_bid >= 0 && r.fill_bid < 1)) break;
-          const px = 1 - r.fill_bid;
-          const cost = px + feePerContract(px);
-          trades.push({ side: 'no', cost, won: r.y === 0, pnl: r.y ? -cost : 1 - cost });
-        }
-        break; // one trade max per window
-      }
+      const t = disagreementTrade(arr, trainByMark, th);
+      if (t) trades.push(t);
     }
     const s = summarise(trades);
     if (!s) {
@@ -210,7 +222,11 @@ async function main() {
   await db.pool.end();
 }
 
-main().catch((err) => {
-  log.error('fatal', err);
-  process.exit(1);
-});
+module.exports = { empiricalLookup, disagreementTrade, MIN_NEIGHBORS };
+
+if (require.main === module) {
+  main().catch((err) => {
+    log.error('fatal', err);
+    process.exit(1);
+  });
+}

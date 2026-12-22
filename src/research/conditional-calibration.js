@@ -24,6 +24,7 @@ const path = require('path');
 const db = require('../lib/db');
 const log = require('../lib/log');
 const C = require('./calibration');
+const { tauEff } = require('../lib/windows');
 
 const Z_BUCKETS = [
   [0.00, 0.05], [0.05, 0.15], [0.15, 0.35], [0.35, 0.75], [0.75, 8]
@@ -67,7 +68,28 @@ function header() {
   out('| --- | --- | --- | --- | --- | --- | --- | --- |');
 }
 
-const SETTLE_AVG_S = 60;
+// Freshness of an index move: actual movement over the prior 2 minutes,
+// normalized at the CURRENT remaining-variance horizon:
+// (x_t - x_{t-120}) / (sigma_t * sqrt(tauEff_t)). The naive z_t - z_{t-2rows}
+// grows mechanically as tau shrinks even with the index frozen, so time decay
+// would masquerade as a "fresh spike". Requires the lagged row to be exactly
+// 120s back. r: { ts, tau_s, x, sigma, prev_x, prev_ts } (epoch seconds).
+function freshnessDz(r) {
+  const aligned = r.prev_ts !== null && r.prev_ts !== undefined && Math.abs(Number(r.ts) - Number(r.prev_ts) - 120) < 1e-6;
+  return aligned && r.prev_x !== null && r.prev_x !== undefined && r.sigma
+    ? (Number(r.x) - Number(r.prev_x)) / (Number(r.sigma) * Math.sqrt(tauEff(Number(r.tau_s))))
+    : null;
+}
+
+// Which panel an observation belongs to: 'yes' (index above strike, market
+// below 50c), 'no' (mirror) or 'agree' (index above, market 50-60c); null if
+// none. r: { z, mid }.
+function panelOf(r) {
+  if (r.z > 0 && r.mid < 0.5) return 'yes';
+  if (r.z < 0 && r.mid > 0.5) return 'no';
+  if (r.z > 0 && r.mid >= 0.5 && r.mid < 0.6) return 'agree';
+  return null;
+}
 
 async function main() {
   // The 2-minute lag is computed over the FULL per-market minute grid (inner
@@ -94,16 +116,7 @@ async function main() {
     const bid = Number(r.bid);
     const ask = Number(r.ask);
     if (!(ask > bid) || !(ask > 0) || !(ask < 1) || !(bid >= 0)) continue;
-    // Freshness = actual index movement over the prior 2 minutes, normalized
-    // at the CURRENT remaining-variance horizon: (x_t - x_{t-120}) / (sigma_t
-    // * sqrt(tauEff_t)). The naive z_t - z_{t-2rows} grows mechanically as tau
-    // shrinks even with the index frozen, so time decay would masquerade as a
-    // "fresh spike". Requires the lagged row to be exactly 120s back.
-    const tauEff = Math.max(Number(r.tau_s) - (2 * SETTLE_AVG_S) / 3, 1);
-    const aligned = r.prev_ts !== null && Math.abs(Number(r.ts) - Number(r.prev_ts) - 120) < 1e-6;
-    const dz2 = aligned && r.prev_x !== null && r.sigma
-      ? (Number(r.x) - Number(r.prev_x)) / (Number(r.sigma) * Math.sqrt(tauEff))
-      : null;
+    const dz2 = freshnessDz(r);
     rows.push({
       market_ticker: r.market_ticker,
       z: Number(r.z),
@@ -137,16 +150,17 @@ async function main() {
     const az = Math.abs(r.z);
     const zi = C.bucketIndex(Z_BUCKETS, az);
     if (zi < 0) continue;
-    if (r.z > 0 && r.mid < 0.5) {
+    const panel = panelOf(r);
+    if (panel === 'yes') {
       addObs(disagreeYes[zi], r);
       disagreeCount += 1;
       if (az >= 0.05 && r.dz2 !== null) {
         addObs(r.dz2 >= FRESH_DZ ? freshCell : driftCell, r);
       }
-    } else if (r.z < 0 && r.mid > 0.5) {
+    } else if (panel === 'no') {
       addObs(disagreeNo[zi], r);
       disagreeCount += 1;
-    } else if (r.z > 0 && r.mid >= 0.5 && r.mid < 0.6) {
+    } else if (panel === 'agree') {
       addObs(agreeYes[zi], r);
     }
   }
@@ -220,7 +234,11 @@ async function main() {
   await db.pool.end();
 }
 
-main().catch((err) => {
-  log.error('fatal', err);
-  process.exit(1);
-});
+module.exports = { freshnessDz, panelOf, Z_BUCKETS, FRESH_DZ };
+
+if (require.main === module) {
+  main().catch((err) => {
+    log.error('fatal', err);
+    process.exit(1);
+  });
+}

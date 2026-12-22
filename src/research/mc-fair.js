@@ -16,7 +16,7 @@ const SETTLE_AVG_S = 60;
 const BLOCK_S = 15;
 
 // returns: array of per-second log returns (dt-normalized upstream if gappy).
-function mcFair({ price, strike, secsLeft, returns }, nPaths = 1500) {
+function mcFair({ price, strike, secsLeft, returns }, nPaths = 1500, rng = Math.random) {
   if (!(price > 0) || !(strike > 0) || returns.length < 300) return null;
   const horizon = Math.max(Math.round(secsLeft), 1);
   // De-mean: a fair value is a martingale quantity. Bootstrapping raw returns
@@ -36,7 +36,7 @@ function mcFair({ price, strike, secsLeft, returns }, nPaths = 1500) {
     let settleN = 0;
     const settleStart = horizon - Math.min(SETTLE_AVG_S, horizon);
     while (t < horizon) {
-      const start = (Math.random() * nRet) | 0;
+      const start = (rng() * nRet) | 0;
       const end = Math.min(start + BLOCK_S, nRet);
       for (let i = start; i < end && t < horizon; i++, t++) {
         x += returns[i];
