@@ -23,6 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const db = require('../lib/db');
 const { normalCdf } = require('./calibration');
 const { mcFair } = require('./mc-fair');
@@ -447,6 +448,7 @@ async function tick() {
 }
 
 async function main() {
+  await preflight('paper-engine');
   log.info('paper engine v2 started (SIMULATED; per-strategy books of $' + BOOK0 + ': fade, mcfade, maker, lag, altmaker)');
   setInterval(() => {
     tick().catch((err) => log.error('tick error', err.message));

@@ -10,11 +10,7 @@ const log = require('../lib/log');
 const db = require('../lib/db');
 const auth = require('../lib/kalshi-auth');
 const rest = require('../lib/kalshi-rest');
-
-if (!auth.haveCredentials()) {
-  log.error('Kalshi websocket requires an API key. Set KALSHI_API_KEY_ID and KALSHI_PRIVATE_KEY_PATH in .env');
-  process.exit(1);
-}
+const { preflight } = require('../lib/preflight');
 
 // ---------- state ----------
 
@@ -527,6 +523,9 @@ async function flush() {
 // ---------- main ----------
 
 async function main() {
+  // The websocket needs a signed handshake: fail fast, naming the variable, if
+  // the Kalshi key id or private key file is missing or unreadable.
+  await preflight('collector-kalshi', { kalshi: true });
   await db.ensurePartitions(1, 2);
   await discoverMarkets();
   connect();

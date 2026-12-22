@@ -19,6 +19,7 @@ const path = require('path');
 const config = require('../lib/config');
 const db = require('../lib/db');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const { feePerContract } = require('../lib/fees');
 
 const PRICE_BUCKETS = [
@@ -316,6 +317,7 @@ async function staleSettlementScan(seriesList) {
 // ---------- main ----------
 
 async function main() {
+  await preflight('calibration');
   const seriesArg = process.argv[2];
   const seriesList = seriesArg ? seriesArg.split(',').map((s) => s.trim()).filter(Boolean) : config.kalshi.series;
 

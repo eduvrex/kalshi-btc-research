@@ -18,6 +18,7 @@ const WebSocket = require('ws');
 const config = require('../lib/config');
 const log = require('../lib/log');
 const db = require('../lib/db');
+const { preflight } = require('../lib/preflight');
 
 const FRESH_MS = 5000;
 
@@ -80,9 +81,13 @@ function makeWs({ name, url, onOpen, onMessage, pingEveryMs, pingPayload }) {
   connect();
 }
 
+// Feed definitions are collected here and only connected by startFeeds(), after
+// the startup checks have passed (nothing opens a socket on require).
+const feedSpecs = [];
+
 // ---------- coinbase ----------
 
-makeWs({
+feedSpecs.push({
   name: 'coinbase',
   url: 'wss://ws-feed.exchange.coinbase.com',
   pingEveryMs: 15000,
@@ -113,7 +118,7 @@ makeWs({
 
 // ---------- kraken ----------
 
-makeWs({
+feedSpecs.push({
   name: 'kraken',
   url: 'wss://ws.kraken.com/v2',
   pingEveryMs: 15000,
@@ -135,7 +140,7 @@ makeWs({
 
 // ---------- bitstamp (BRTI constituent) ----------
 
-makeWs({
+feedSpecs.push({
   name: 'bitstamp',
   url: 'wss://ws.bitstamp.net',
   pingEveryMs: 15000,
@@ -165,7 +170,7 @@ makeWs({
 
 const geminiTop = { bid: null, ask: null };
 
-makeWs({
+feedSpecs.push({
   name: 'gemini',
   url: 'wss://api.gemini.com/v1/marketdata/btcusd?top_of_book=true&heartbeat=true',
   pingEveryMs: 15000,
@@ -198,7 +203,7 @@ makeWs({
 
 // ---------- polymarket RTDS (Binance + Chainlink BTC relays) ----------
 
-makeWs({
+feedSpecs.push({
   name: 'rtds',
   url: 'wss://ws-live-data.polymarket.com',
   pingEveryMs: 5000,
@@ -320,7 +325,6 @@ async function pythStream() {
   }
 }
 
-pythStream();
 
 // ---------- 1 Hz sampling of mids and composite proxy ----------
 
@@ -393,8 +397,15 @@ async function flush() {
   }
 }
 
+function startFeeds() {
+  for (const spec of feedSpecs) makeWs(spec);
+  pythStream();
+}
+
 async function main() {
+  await preflight('collector-prices');
   await db.ensurePartitions(1, 2);
+  startFeeds();
   setInterval(sampleTick, 1000);
   setInterval(flush, 1000);
   setInterval(() => {

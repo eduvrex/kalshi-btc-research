@@ -23,6 +23,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../lib/db');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const { feePerContract } = require('./calibration');
 
 const ALTS = ['KXETH15M', 'KXSOL15M', 'KXXRP15M', 'KXDOGE15M', 'KXBNB15M', 'KXHYPE15M'];
@@ -162,6 +163,7 @@ function backtest(rows, thresholdBps) {
 }
 
 async function main() {
+  await preflight('crypto-lag-study');
   out('# Cross-crypto lead-lag study — sticky alt quotes after BTC moves? (' + new Date().toISOString().slice(0, 10) + ')');
   out();
   out(`Theory under test: BTC leads, alts follow with a lag, and alt contract quotes are sticky. Conditioning variable: BTC's log move over the prior ${LOOKBACK_S}s from Kraken 1s bars. Quote-at-mark = candle closing at that minute; fill = next candle's open + exact taker fee; one trade per window; marks 2–12 (final 3 minutes excluded). KXBTC15M runs as placebo.`);

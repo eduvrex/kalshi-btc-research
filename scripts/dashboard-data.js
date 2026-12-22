@@ -4,12 +4,14 @@
 // backfill progress, live rates. Rerun any time; output goes to stdout.
 
 const db = require('../src/lib/db');
+const { preflight } = require('../src/lib/preflight');
 
 async function q(sql, params) {
   return (await db.pool.query(sql, params)).rows;
 }
 
 async function main() {
+  await preflight('dashboard-data');
   const out = { generated_at: new Date().toISOString() };
 
   out.markets = await q(`

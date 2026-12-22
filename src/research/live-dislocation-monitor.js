@@ -16,6 +16,7 @@
 
 const config = require('../lib/config');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const db = require('../lib/db');
 const { normalCdf } = require('./calibration');
 
@@ -231,6 +232,7 @@ async function tick() {
 }
 
 async function main() {
+  await preflight('dislocation-monitor');
   await refreshSigma();
   setInterval(() => {
     tick().catch((err) => log.error('tick error', err.message));

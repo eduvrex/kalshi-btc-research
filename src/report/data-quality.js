@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../lib/db');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 
 const hours = Number(process.argv[2] || 24);
 if (!(hours > 0)) {
@@ -224,6 +225,7 @@ async function snapshotActivity(since) {
 }
 
 async function main() {
+  await preflight('data-quality');
   const since = new Date(Date.now() - hours * 3600000);
   out(`# Data quality report`);
   out();

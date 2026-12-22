@@ -23,6 +23,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../lib/db');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const { feePerContract } = require('./calibration');
 const { tradeStats } = require('../lib/metrics');
 
@@ -131,6 +132,7 @@ function summarise(trades) {
 }
 
 async function main() {
+  await preflight('prefix-quote-study');
   const rows = await loadRows();
   log.info(`prefix-quote study: ${rows.length} state/quote observations`);
   if (rows.length < 2000) {

@@ -16,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../lib/db');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const fees = require('../lib/fees');
 const { sigmoid, logLoss, brier, maxDrawdown, tradeStats } = require('../lib/metrics');
 const { utcDayKey } = require('../lib/windows');
@@ -155,6 +156,7 @@ async function manipulationScreen() {
 }
 
 async function main() {
+  await preflight('fit-and-backtest');
   const res = await db.pool.query(
     `SELECT market_ticker, extract(epoch FROM ts) AS ts, tau_s, z,
             yes_bid_close, yes_ask_close, price_close,

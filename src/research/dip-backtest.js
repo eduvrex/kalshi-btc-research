@@ -21,6 +21,7 @@ const path = require('path');
 const config = require('../lib/config');
 const db = require('../lib/db');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const { feePerContract, wilson } = require('./calibration');
 const { tradeStats } = require('../lib/metrics');
 
@@ -154,6 +155,7 @@ async function runSeries(seriesTicker) {
 }
 
 async function main() {
+  await preflight('dip-backtest');
   const seriesArg = process.argv[2];
   const seriesList = seriesArg
     ? seriesArg.split(',').map((s) => s.trim()).filter(Boolean)

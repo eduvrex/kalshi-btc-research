@@ -14,6 +14,7 @@
 
 const config = require('../lib/config');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const db = require('../lib/db');
 
 const CUTOFF_MS = Date.now() - config.backfillDays * 86400000;
@@ -251,6 +252,7 @@ function alignedSince(bars, fallback) {
 // ---------- main ----------
 
 async function main() {
+  await preflight('download-spot-history');
   const which = (process.argv[2] || 'both').toLowerCase();
   if (!['both', 'coinbase', 'kraken'].includes(which)) {
     log.error('usage: node src/backfill/download-spot-history.js [coinbase|kraken|both]');

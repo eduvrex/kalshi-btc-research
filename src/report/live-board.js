@@ -13,6 +13,7 @@ const http = require('http');
 const config = require('../lib/config');
 const log = require('../lib/log');
 const db = require('../lib/db');
+const { preflight } = require('../lib/preflight');
 const { normalCdf } = require('../research/calibration');
 const { mcFair } = require('../research/mc-fair');
 
@@ -34,8 +35,7 @@ async function cached(key, ttlMs, fn) {
   return c.data;
 }
 
-const PORT = Number(process.env.LIVE_BOARD_PORT || 8791);
-const HOST = process.env.LIVE_BOARD_HOST || '127.0.0.1';
+const { port: PORT, host: HOST } = config.liveBoard;
 const SETTLE_AVG_S = 60;
 const SIGMA_WINDOW_S = 1800;
 
@@ -76,7 +76,6 @@ function startBookListener() {
     setTimeout(startBookListener, 5000);
   });
 }
-startBookListener();
 
 async function q(sql, params) {
   return (await db.pool.query(sql, params)).rows;
@@ -523,4 +522,13 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => log.info(`live-board on http://${HOST}:${PORT}`));
+async function main() {
+  await preflight('live-board');
+  startBookListener();
+  server.listen(PORT, HOST, () => log.info(`live-board on http://${HOST}:${PORT}`));
+}
+
+main().catch((err) => {
+  log.error('fatal', err);
+  process.exit(1);
+});

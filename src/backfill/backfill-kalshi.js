@@ -7,6 +7,7 @@
 
 const config = require('../lib/config');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const db = require('../lib/db');
 const rest = require('../lib/kalshi-rest');
 
@@ -110,6 +111,7 @@ async function backfillCandles(seriesTicker, market) {
 }
 
 async function main() {
+  await preflight('backfill-kalshi');
   // Usage: node backfill-kalshi.js [both|candles|trades] [--skip-markets]
   // Candles + settlements alone feed the decisive calibration report; trades
   // are ~10x the request volume and feed nothing in the current research

@@ -23,6 +23,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../lib/db');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const C = require('./calibration');
 const { tauEff } = require('../lib/windows');
 
@@ -92,6 +93,7 @@ function panelOf(r) {
 }
 
 async function main() {
+  await preflight('conditional-calibration');
   // The 2-minute lag is computed over the FULL per-market minute grid (inner
   // subquery, before any filtering) — a lag over the filtered set silently
   // stretches "2 rows" into 3+ minutes wherever quotes or spot were missing.

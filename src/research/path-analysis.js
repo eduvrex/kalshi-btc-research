@@ -15,6 +15,7 @@
 
 const config = require('../lib/config');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const db = require('../lib/db');
 const { utcDayKey, utcDayStartMs, WINDOW_S, SETTLE_AVG_S } = require('../lib/windows');
 
@@ -111,6 +112,7 @@ function processWindow(m, bars) {
 }
 
 async function main() {
+  await preflight('path-analysis');
   if (process.argv.includes('--rebuild')) {
     await db.pool.query('TRUNCATE window_path_stats');
     await db.pool.query('TRUNCATE window_path_prefix');

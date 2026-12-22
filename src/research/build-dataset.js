@@ -21,6 +21,7 @@
 
 const config = require('../lib/config');
 const log = require('../lib/log');
+const { preflight } = require('../lib/preflight');
 const db = require('../lib/db');
 const {
   SETTLE_AVG_S, SIGMA_WINDOW_S, tauEff, utcDayKey, utcDayStartMs,
@@ -122,6 +123,7 @@ function processMarket(m, composite, candles) {
 // ---------- main ----------
 
 async function main() {
+  await preflight('build-dataset');
   if (process.argv.includes('--rebuild')) {
     await db.pool.query('TRUNCATE model_rows');
     await db.pool.query('TRUNCATE settlement_screens');
