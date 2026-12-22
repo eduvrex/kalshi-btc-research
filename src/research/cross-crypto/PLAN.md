@@ -88,3 +88,23 @@ This measures how exposed these markets look. It does not say how to move one: n
   endpoint returns nothing older than about 60 days, and the archive endpoint would need more than 40,000 requests.
 - "Minutes 7, 8 and 9 after the close" means the 7th, 8th and 9th minute, so that their five following minutes end
   before the next settlement minute starts.
+
+## Follow-up tests
+
+Designed on 2026-12-22 **after** seeing P1 to P6 for November and December, and written down before running them. They
+exist because P2 and P3 can only see pushes that are fairly common. Both are reported whatever they show.
+
+- **F1, finishing just across the line.** Someone paying to flip a coin has no reason to push it further than needed.
+  So pushes would leave too many coins barely on the wrong side of the line and too few barely on the right side.
+  Data: every window since all nine coins existed (1 July to 21 December 2026), official strikes and settlements only.
+  For each coin, when at least 6 of the other 8 finished the same way, take its margin (log of settlement over
+  strike) in that direction, divided by the median absolute margin of its previous 96 windows. Exact ties are dropped.
+  With h = 0.25, count margins in (0, h), (-h, 0), (h, 2h) and (-2h, -h). If margins are spread smoothly, the first
+  count minus the second equals a third of the third minus the fourth. The gap from that, divided by the first two
+  counts together, is the statistic: 0 if smooth, **negative if coins are pushed across**. Repeated with h = 0.1
+  and 0.5, for July to September and October to December, after hours and business hours, and by coin.
+- **F2, spikes that fade.** Own moves of 4 standard deviations or more in one minute, at least half given back within 5
+  minutes. The rate in the final minute of a window over the average rate in minutes 6 to 13. The thesis predicts more
+  than 1. Data: Coinbase, 2 November to 21 December.
+
+Both are first run on simulated markets with and without pushes.

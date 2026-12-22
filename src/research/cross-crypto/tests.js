@@ -298,6 +298,75 @@ function easeOfMoving(data, own, options) {
   };
 }
 
+// ---------- F1: finishing just across the line ----------
+
+// Margins in the direction most other coins finished, in units of the coin's own recent typical margin.
+function alignedMargins(data) {
+  const recent = data.coins.map(() => []);
+  const out = [];
+  for (const w of data.windows) {
+    w.coins.forEach((market, i) => {
+      if (!market) return;
+      const past = recent[i];
+      if (past.length >= 96) {
+        const others = w.coins.filter((m, j) => m && j !== i);
+        const yes = others.filter((m) => m.yes).length;
+        const side = yes >= AGREE ? 1 : others.length - yes >= AGREE ? -1 : 0;
+        const typical = past.slice(-96).map(Math.abs).sort((a, b) => a - b)[48];
+        if (side && typical > 0 && market.margin !== 0) out.push({ day: w.day, business: w.business, coin: i, close: w.close, margin: (side * market.margin) / typical });
+      }
+      past.push(market.margin);
+    });
+  }
+  return out;
+}
+
+function acrossTheLine(margins, { width = 0.25, ...options } = {}) {
+  const totals = dayTotals(4);
+  for (const { day, margin } of margins) {
+    const size = Math.abs(margin) / width;
+    if (size >= 2) continue;
+    const row = [0, 0, 0, 0];
+    row[(size < 1 ? 0 : 2) + (margin > 0 ? 0 : 1)] = 1;
+    totals.add(day, row);
+  }
+  const result = estimate(totals, (s) => (s[0] - s[1] - (s[2] - s[3]) / 3) / (s[0] + s[1]), 0, options);
+  if (!result) return null;
+  const [right, wrong, right2, wrong2] = [...totals.days.values()].reduce((s, d) => s.map((v, i) => v + d[i]), [0, 0, 0, 0]);
+  return { ...result, markets: margins.length, right, wrong, right2, wrong2 };
+}
+
+// ---------- F2: spikes that fade ----------
+
+function fadingSpikes(sets, { size = 4, ...options } = {}) {
+  const totals = dayTotals(4);
+  for (const { data, own } of sets) {
+    for (const w of data.windows) {
+      const m = w.close / MINUTE - data.start;
+      const row = [0, 0, 0, 0];
+      for (let i = 1; i < data.coins.length; i++) {
+        const { scale } = own.model[i];
+        for (const back of [1, 3, 4, 5, 6, 7, 8, 9, 10]) { // 1 is the final minute; the rest are minutes 13 down to 6
+          const at = m - back;
+          const x = own.moves[i][at] / scale;
+          if (!Number.isFinite(x)) continue;
+          const spot = back === 1 ? 0 : 2;
+          row[spot + 1] += 1;
+          if (Math.abs(x) < size) continue;
+          let after = 0;
+          for (let k = 1; k <= FOLLOW; k++) after += own.moves[i][at + k] / scale;
+          if (-Math.sign(x) * after >= Math.abs(x) / 2) row[spot] += 1;
+        }
+      }
+      totals.add(w.day, row);
+    }
+  }
+  const result = estimate(totals, (s) => s[0] / s[1] / (s[2] / s[3]), 1, options);
+  if (!result) return null;
+  const all = [...totals.days.values()].reduce((s, d) => s.map((v, i) => v + d[i]), [0, 0, 0, 0]);
+  return { ...result, spikes: all[0], minutes: all[1], ordinarySpikes: all[2], ordinaryMinutes: all[3] };
+}
+
 // ---------- all six ----------
 
 // `frozen` carries what may only be fitted on the development period: betas, scales and volume cut-offs.
@@ -319,5 +388,5 @@ function runPrimary(data, frozen, options) {
 
 module.exports = {
   runPrimary, linkedOutcomes, lateSetups, flipRatio, loneFlips, ownMoves, giveBack, pushAndFade, pushAndFadeTotals, fadeFromTotals, surpriseGap, afterHoursGap, thinGap, volumeCuts,
-  easeOfMoving, estimate, dayTotals, holm, makeRandom, isThin, isBusy, tradedBy, DECISION, CLEAR, AGREE
+  easeOfMoving, alignedMargins, acrossTheLine, fadingSpikes, estimate, dayTotals, holm, makeRandom, isThin, isBusy, tradedBy, DECISION, CLEAR, AGREE
 };

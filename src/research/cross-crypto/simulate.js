@@ -60,7 +60,10 @@ function simulateData({ days = 20, seed = 1, pushes = 0, shared = 0.75, from = D
       [1, 0.75, 0.5, 0.25].forEach((share, k) => { path[i][close - 1 + k] += shove * share; });
       pushed += 1;
     }
-    w.coins.forEach((market, i) => { market.yes = path[i][close - 1] >= path[i][close - 16] ? 1 : 0; });
+    w.coins.forEach((market, i) => {
+      market.yes = path[i][close - 1] >= path[i][close - 16] ? 1 : 0;
+      market.margin = path[i][close - 1] - path[i][close - 16];
+    });
     windows.push(w);
   }
   const spot = path.map((p, i) => ({ price: p.map((v) => 100 * Math.exp(v)), volume: volume[i] }));

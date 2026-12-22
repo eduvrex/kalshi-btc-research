@@ -69,6 +69,21 @@ function loadData({ from, to, coins = COINS }) {
   return { coins, windows: [...windows.values()].sort((a, b) => a.close - b.close), spot, start };
 }
 
+// Official strikes and settlements only: no quotes, no Coinbase. Same window shape, with a margin per market.
+function loadSettlements({ from, to, coins = COINS }) {
+  const [first, last] = [epoch(from), epoch(to)];
+  const windows = new Map();
+  coins.forEach((coin, i) => {
+    for (const [, , closeText, strike, settle, yes] of readRows(`markets-${coin}.csv`)) {
+      const close = Number(closeText);
+      if (close <= first || close > last || !(strike > 0) || !(settle > 0)) continue;
+      if (!windows.has(close)) windows.set(close, { close, day: utcDay(close - 1), business: isBusinessTime(close - 1), coins: coins.map(() => null) });
+      windows.get(close).coins[i] = { yes: Number(yes), margin: Math.log(Number(settle) / Number(strike)) };
+    }
+  });
+  return { coins, windows: [...windows.values()].sort((a, b) => a.close - b.close) };
+}
+
 // Midpoint at `left` minutes before the close, or null when there is no sane two-sided quote.
 function midAt(market, left) {
   if (!market) return null;
@@ -78,4 +93,4 @@ function midAt(market, left) {
   return (bid + ask) / 2;
 }
 
-module.exports = { loadData, midAt, isBusinessTime, utcDay, epoch, MINUTE };
+module.exports = { loadData, loadSettlements, midAt, isBusinessTime, utcDay, epoch, MINUTE };
