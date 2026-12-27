@@ -10,7 +10,7 @@ Kalshi runs markets on whether Bitcoin will finish the next 15 minutes higher th
 
 Contracts that dipped to 15¢ or less near the end were quoted at 4.8¢ on average and won 6.7% of the time. That is 4.7 standard errors from fair, with each market counted once. It looked like an edge.
 
-Then I tried to buy it. At the first price a trader could act on, those contracts cost 6.8¢, which is what they were worth. With the spread and the exchange's fee, buying them lost 10% of the money put at risk.
+Then I tested buying it. At the first price a trader could act on, those contracts cost 6.8¢, which is what they were worth. With the spread and the exchange's fee, buying them lost 10% of the money put at risk.
 
 To see where the gap came from, I simulated markets where every price is exactly right, so no edge can exist, and ran the same test on them. **It "found" the same edge in 96% of the simulated datasets.**
 
@@ -41,6 +41,16 @@ A data-collection and research system for [Kalshi](https://kalshi.com)'s 15-minu
 Kalshi's `KXBTC15M` contracts ask "will BTC be higher at the end of this 15-minute window than at the start?" They settle on the CF Benchmarks Real-Time Index (BRTI): the 60-second average before close compared with the 60-second average before open. Short horizons, thin books at quiet hours, and a settlement index built from a handful of spot exchanges make these markets a natural place to look for mispricing. They also make it easy to fool yourself with patterns that don't survive realistic fills and fees.
 
 The project treats "the market misprices X" as a hypothesis to falsify. Every candidate effect has to survive four steps: calibration against realized outcomes, clustering by market, a look-ahead-free fill-level backtest with Kalshi's exact fee schedule, and out-of-sample evaluation. A clean negative result counts as a finding.
+
+## Where the questions came from
+
+Three of the studies test things I thought I had seen in these markets.
+
+| What I thought I'd seen | What the data said |
+| --- | --- |
+| A window can sit above the strike almost the whole time and still settle below it | It happens. Of 1,865 windows that spent at least 12 of the 15 minutes above, 118 (6.3%) settled below. The prices already allowed for it |
+| Sometimes the index is on one side of the strike while the market's price favors the other | It happens, in 4.3% of the minutes checked. The market's price was the better guide |
+| Commodity contracts priced at 5 to 15¢ come true more often than that | No. With each market counted once, price and outcome matched |
 
 ## Every study so far
 
