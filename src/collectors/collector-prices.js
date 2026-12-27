@@ -42,7 +42,7 @@ const indexBuf = [];
 const spotBuf = [];
 let stats = { coinbaseMsgs: 0, krakenMsgs: 0, bitstampMsgs: 0, geminiMsgs: 0, rtdsMsgs: 0, pythMsgs: 0, samples: 0 };
 
-// ---------- generic reconnecting websocket ----------
+// Generic reconnecting websocket
 
 // Returns { close() }. Reconnects with exponential backoff (1s .. 30s) and
 // watches for silent connections (see STALE_SOCKET_MS).
@@ -118,7 +118,7 @@ function makeWs({ name, url, onOpen, onMessage, pingEveryMs, pingPayload }) {
 // the startup checks have passed (nothing opens a socket on require).
 const feedSpecs = [];
 
-// ---------- coinbase ----------
+// Coinbase
 
 feedSpecs.push({
   name: 'coinbase',
@@ -149,7 +149,7 @@ feedSpecs.push({
   }
 });
 
-// ---------- kraken ----------
+// Kraken
 
 feedSpecs.push({
   name: 'kraken',
@@ -171,7 +171,7 @@ feedSpecs.push({
   }
 });
 
-// ---------- bitstamp (BRTI constituent) ----------
+// Bitstamp (BRTI constituent)
 
 feedSpecs.push({
   name: 'bitstamp',
@@ -199,7 +199,7 @@ feedSpecs.push({
   }
 });
 
-// ---------- gemini (BRTI constituent) ----------
+// Gemini (BRTI constituent)
 
 const geminiTop = { bid: null, ask: null };
 
@@ -234,7 +234,7 @@ feedSpecs.push({
   }
 });
 
-// ---------- polymarket RTDS (Binance + Chainlink BTC relays) ----------
+// Polymarket RTDS (Binance + Chainlink BTC relays)
 
 feedSpecs.push({
   name: 'rtds',
@@ -268,7 +268,7 @@ feedSpecs.push({
   }
 });
 
-// ---------- Pyth Hermes SSE (commodity settlement-index proxies) ----------
+// Pyth Hermes SSE (commodity settlement-index proxies)
 //
 // The Kalshi commodity series settle on gated *.Index.* Pyth feeds the trial
 // key is not entitled to. These entitled feeds are proxies; the strike chain
@@ -369,7 +369,7 @@ async function pythStream() {
   }
 }
 
-// ---------- 1 Hz sampling of mids and composite proxy ----------
+// 1 Hz sampling of mids and composite proxy
 
 function sampleTick() {
   const now = new Date();
@@ -401,7 +401,7 @@ function sampleTick() {
   stats.samples += 1;
 }
 
-// ---------- clock sync vs Coinbase time endpoint ----------
+// Clock sync vs Coinbase time endpoint
 
 async function clockSync() {
   const t0 = Date.now();
@@ -423,7 +423,7 @@ async function clockSync() {
   );
 }
 
-// ---------- persistence ----------
+// Persistence
 
 // Each table flushes independently; rows that fail on a transient database
 // error stay buffered for the next flush instead of being dropped (db.flushBuffer).

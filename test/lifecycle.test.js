@@ -84,7 +84,7 @@ function harness(onShutdown, opts = {}) {
     await h.handle.stop('manual', 0);
     check('programmatic stop runs the same path', h.exits.join() === '0');
   }
-  // --- nonOverlapping ---------------------------------------------------------------------
+  // nonOverlapping
   {
     let started = 0;
     let finished = 0;

@@ -16,9 +16,7 @@ const DIP = require('../src/research/dip-backtest');
 const PQ = require('../src/research/prefix-quote-study');
 const CL = require('../src/research/crypto-lag-study');
 
-// =============================================================================
 // fit-and-backtest: backtest(testByMarket, model, threshold)
-// =============================================================================
 const MODEL = { a: 0, b: 1 }; // fair = sigmoid(z)
 
 function btRow(over) {
@@ -159,7 +157,7 @@ function byMarket(rows) {
 }
 check('the backtest assumes a 100-contract order for amortised fees', FB.ORDER_SIZE === 100);
 
-// --- calendar-day split ---------------------------------------------------------------------------
+// Calendar-day split
 {
   const day = (d, h = 12, m = 0, s = 0) => Date.UTC(2026, 2, d, h, m, s) / 1000; // March 2026 incl. the US spring-forward on the 8th
   const rows = [];
@@ -178,7 +176,7 @@ check('the backtest assumes a 100-contract order for amortised fees', FB.ORDER_S
   })());
 }
 
-// --- logistic fit ------------------------------------------------------------------------------------
+// Logistic fit
 {
   const rnd = makeRng(21);
   const rows = [];
@@ -196,9 +194,7 @@ check('the backtest assumes a 100-contract order for amortised fees', FB.ORDER_S
     `a=${mn.a.toFixed(3)} b=${mn.b.toFixed(3)}`);
 }
 
-// =============================================================================
 // dip-backtest: dipTradeForMarket(rows)
-// =============================================================================
 function dipRow(over) {
   return Object.assign({ mins_left: 4, bid_close: 0.09, ask_close: 0.11, ask_open: 0.12, pe: 1000, y: 1 }, over);
 }
@@ -258,9 +254,7 @@ function dipRow(over) {
   check('the outcome never changes the fill price, only the pnl', near(flipped.filled.cost, a.filled.cost) && flipped.filled.pnl !== a.filled.pnl);
 }
 
-// =============================================================================
 // prefix-quote-study: empiricalLookup + disagreementTrade
-// =============================================================================
 function neighbours(n, pYes, f = 0.5, w = 10) {
   const out = [];
   for (let i = 0; i < n; i++) out.push({ f, w, y: i < Math.round(n * pYes) ? 1 : 0 });
@@ -313,9 +307,7 @@ function pqRow(over) {
   check('marks without train data are skipped', PQ.disagreementTrade([pqRow({ mark: 9 })], train, 0.10) === null);
 }
 
-// =============================================================================
 // crypto-lag-study: bucketOf, btcAt, backtest
-// =============================================================================
 {
   check('BTC-move buckets: edges belong to the upper bucket', CL.bucketOf(-40) === 1 && CL.bucketOf(8) === 4 && CL.bucketOf(-8) === 3 && CL.bucketOf(40) === 6);
   check('BTC-move buckets: extremes and zero', CL.bucketOf(-1000) === 0 && CL.bucketOf(0) === 3 && CL.bucketOf(1000) === 6);

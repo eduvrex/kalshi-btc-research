@@ -12,7 +12,7 @@ const { backoffMs } = require('../src/lib/retry');
 
 const quiet = { error: () => {}, warn: () => {}, info: () => {} };
 
-// --- chunking: the PG wire protocol caps bind parameters at 65535 per statement ------------
+// Chunking: the PG wire protocol caps bind parameters at 65535 per statement
 {
   const plan = db.planChunks(100000, 13);
   check('every chunk stays under the 65535 bind-parameter limit', plan.every(([a, b]) => (b - a) * 13 <= 65535));
@@ -25,7 +25,7 @@ const quiet = { error: () => {}, warn: () => {}, info: () => {} };
     db.planChunks(70000, 1).length >= 2);
 }
 
-// --- SQL text ----------------------------------------------------------------------------------
+// SQL text
 {
   const { sql, params } = db.buildInsert('t', ['a', 'b'], [[1, 'x'], [2, 'y'], [3, null]], 'ON CONFLICT (a) DO NOTHING');
   check('placeholders are numbered row-major with no gaps',
@@ -34,7 +34,7 @@ const quiet = { error: () => {}, warn: () => {}, info: () => {} };
   check('without a conflict clause none is appended', !db.buildInsert('t', ['a'], [[1]]).sql.includes('ON CONFLICT'));
 }
 
-// --- batchInsert through a fake query function ----------------------------------------------
+// batchInsert through a fake query function
 (async () => {
   {
     const calls = [];
@@ -69,7 +69,7 @@ const quiet = { error: () => {}, warn: () => {}, info: () => {} };
     check('a failure in the first chunk reports rowsDone = 0', err0 && err0.rowsDone === 0);
   }
 
-  // --- which failures are worth retrying --------------------------------------------------------
+  // Which failures are worth retrying
   for (const code of ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', '57P01', '57P02', '57P03', '08006', '08001', '53300']) {
     check(`connection-type failure ${code} is transient (retry)`, db.isTransientDbError(Object.assign(new Error('x'), { code })));
   }
@@ -81,7 +81,7 @@ const quiet = { error: () => {}, warn: () => {}, info: () => {} };
   }
   check('unknown errors are not retried', !db.isTransientDbError(new Error('something else')) && !db.isTransientDbError(null));
 
-  // --- re-queueing --------------------------------------------------------------------------------
+  // Re-queueing
   {
     const buf = [[4], [5]];
     const dropped = requeue(buf, [[1], [2], [3]], 100);
@@ -96,7 +96,7 @@ const quiet = { error: () => {}, warn: () => {}, info: () => {} };
     check('hundreds of thousands of rows can be re-queued (no call-stack overflow)', big.length === 300000 && big[0][0] === 0 && big[299999][0] === 299999);
   }
 
-  // --- flushBuffer ----------------------------------------------------------------------------------
+  // flushBuffer
   {
     const buf = [[1], [2], [3]];
     const seen = [];
@@ -157,7 +157,7 @@ const quiet = { error: () => {}, warn: () => {}, info: () => {} };
     check('the backlog is capped so a long outage cannot exhaust memory (oldest dropped)', capped.length === 10 && capped[0][0] === 15);
   }
 
-  // --- market rows -----------------------------------------------------------------------------------
+  // Market rows
   {
     check('series ticker is taken from the market when present', db.seriesTickerOf({ series_ticker: 'KXBTC15M', event_ticker: 'OTHER-1' }) === 'KXBTC15M');
     check('series ticker is derived from the event ticker prefix when absent (live /markets stopped returning it)',
@@ -173,7 +173,7 @@ const quiet = { error: () => {}, warn: () => {}, info: () => {} };
     check('market params line up with the 14 columns of the upsert', p.length === 14);
   }
 
-  // --- partitions --------------------------------------------------------------------------------------
+  // Partitions
   {
     const specs = db.partitionStatements(Date.UTC(2026, 2, 7, 23, 0), 1, 1);
     const names = specs.map((s) => s.name);
@@ -184,7 +184,7 @@ const quiet = { error: () => {}, warn: () => {}, info: () => {} };
     check('each range ends where the next day starts', specs.every((s) => s.to > s.from));
   }
 
-  // --- backoff -------------------------------------------------------------------------------------------
+  // Backoff
   {
     check('backoff doubles per attempt from the base', backoffMs(1, 500, 30000) === 1000 && backoffMs(2, 500, 30000) === 2000 && backoffMs(3, 500, 30000) === 4000);
     check('backoff is capped', backoffMs(20, 500, 30000) === 30000 && backoffMs(6, 1000, 60000) === 60000);

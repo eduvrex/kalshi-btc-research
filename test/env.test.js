@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const { check, finish } = require('./helpers');
 const E = require('../src/lib/env');
 
-// --- required variables ---------------------------------------------------------
+// Required variables
 check('missingVars lists unset, empty and blank variables, in order',
   E.missingVars({ A: 'x', B: '', C: '   ' }, ['A', 'B', 'C', 'D']).join(',') === 'B,C,D');
 check('missingVars is empty when everything is set', E.missingVars({ A: 'x', B: '0' }, ['A', 'B']).length === 0);
@@ -29,7 +29,7 @@ check('a value of "0" counts as set', E.missingVars({ A: '0' }, ['A']).length ==
   check('requireEnv passes silently when satisfied', (() => { E.requireEnv(['PGUSER'], { PGUSER: 'btc' }); return true; })());
 }
 
-// --- Kalshi credentials ----------------------------------------------------------------
+// Kalshi credentials
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kalshi-env-test-'));
 const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const pemPrivate = path.join(tmp, 'private.pem');
@@ -67,7 +67,7 @@ fs.writeFileSync(empty, '');
 }
 fs.rmSync(tmp, { recursive: true, force: true });
 
-// --- PostgreSQL connection errors ------------------------------------------------------------
+// PostgreSQL connection errors
 {
   const pg = { host: 'db.example', port: 5433, database: 'btc_research', user: 'btc' };
   const refused = E.describeDbError(Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5433'), { code: 'ECONNREFUSED' }), pg);

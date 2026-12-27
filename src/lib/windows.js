@@ -40,7 +40,7 @@ function partitionSpec(table, day) {
   return { name: `${table}_${from.replace(/-/g, '')}`, from, to };
 }
 
-// ---------- 1-second series ----------
+// 1-second series
 
 // Composite membership must be stable: averaging whichever venues happen to
 // have a bar that second steps the series by the cross-venue basis at every

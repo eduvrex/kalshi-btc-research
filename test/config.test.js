@@ -20,7 +20,7 @@ function throwsNaming(env, name) {
   }
 }
 
-// --- defaults ------------------------------------------------------------------
+// Defaults
 {
   const c = buildConfig({});
   check('database defaults: local host, 5432, btc_research', c.pg.host === '127.0.0.1' && c.pg.port === 5432 && c.pg.database === 'btc_research');
@@ -37,7 +37,7 @@ function throwsNaming(env, name) {
   check('live board listens on localhost:8791 by default (no auth, so not public)', c.liveBoard.host === '127.0.0.1' && c.liveBoard.port === 8791);
 }
 
-// --- blank values fall back, exactly as .env.example promises ----------------------------
+// Blank values fall back, exactly as .env.example promises
 {
   const blanks = {};
   for (const line of fs.readFileSync(path.join(ROOT, '.env.example'), 'utf8').split('\n')) {
@@ -49,7 +49,7 @@ function throwsNaming(env, name) {
     JSON.stringify(buildConfig({ PGPORT: '  ', BACKFILL_DAYS: ' ' })) === JSON.stringify(buildConfig({})));
 }
 
-// --- overrides -----------------------------------------------------------------------------
+// Overrides
 {
   const c = buildConfig({
     PGHOST: 'db.internal', PGPORT: '5433', PGDATABASE: 'research', PGUSER: 'btc', PGPASSWORD: 'pw',
@@ -73,7 +73,7 @@ function throwsNaming(env, name) {
     c.dislocation.minGap === 0 && c.dislocation.alertCooldownS === 0 && c.dislocation.minRunS === 0);
 }
 
-// --- invalid values fail fast, naming the variable ----------------------------------------------
+// Invalid values fail fast, naming the variable
 {
   check('an unknown KALSHI_ENV names KALSHI_ENV and the allowed values',
     (() => { try { buildConfig({ KALSHI_ENV: 'staging' }); return false; } catch (e) { return e.message.includes('KALSHI_ENV') && e.message.includes('prod') && e.message.includes('demo') && e.message.includes('staging'); } })());
@@ -110,7 +110,7 @@ function throwsNaming(env, name) {
   check('buildConfig does not modify its input', JSON.stringify(env) === before);
 }
 
-// --- .env.example and the code agree ---------------------------------------------------------------
+// .env.example and the code agree
 {
   const documented = new Set();
   for (const line of fs.readFileSync(path.join(ROOT, '.env.example'), 'utf8').split('\n')) {

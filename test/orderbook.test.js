@@ -7,18 +7,18 @@
 const { check, near, makeRng, finish } = require('./helpers');
 const OB = require('../src/lib/orderbook');
 
-// --- price keys: wire strings have no fixed decimal width -----------------------------
+// Price keys: wire strings have no fixed decimal width
 check('"0.08" and "0.0800" are the same price key', OB.pk('0.08') === OB.pk('0.0800') && OB.pk('0.08') === '0.0800');
 check('"0.960" and "0.96" are the same price key', OB.pk('0.960') === OB.pk('0.96'));
 check('different prices get different keys', OB.pk('0.5') !== OB.pk('0.51') && OB.pk('0.001') !== OB.pk('0.002'));
 check('tapered tick (0.001) survives', OB.pk('0.123') === '0.1230' && Number(OB.pk('0.001')) === 0.001);
 
-// --- quantities as integer micro-contracts ------------------------------------------------
+// Quantities as integer micro-contracts
 check('micro-contract conversion', OB.microQty('1.5') === 1500000 && OB.microQty('0.000001') === 1 && OB.microQty('100') === 100000000);
 check('sub-micro dust rounds to zero', OB.microQty('5.68e-14') === 0);
 check('integer micro-contracts have no float residue where doubles do', (0.1 + 0.2) - 0.3 !== 0 && OB.microQty('0.1') + OB.microQty('0.2') - OB.microQty('0.3') === 0);
 
-// --- applying snapshots and deltas ----------------------------------------------------------
+// Applying snapshots and deltas
 {
   const book = OB.bookFromSnapshot({
     market_ticker: 'M',
@@ -64,7 +64,7 @@ check('integer micro-contracts have no float residue where doubles do', (0.1 + 0
   check('adding then removing the same sizes in any order always empties the level (2000 random books)', clean);
 }
 
-// --- snapshot rows ------------------------------------------------------------------------------
+// Snapshot rows
 {
   const book = OB.bookFromSnapshot({
     market_ticker: 'M',
@@ -87,7 +87,7 @@ check('integer micro-contracts have no float residue where doubles do', (0.1 + 0
   check('a one-sided book has a bid but no ask, mid, spread or depth', oneSided[6] === 0.3 && oneSided[7] === null && oneSided[8] === null && oneSided[9] === null && oneSided[10] === null);
 }
 
-// --- top of book agrees with the snapshot row (the live board and the stored rows must match) ---
+// Top of book agrees with the snapshot row (the live board and the stored rows must match)
 {
   const rnd = makeRng(99);
   let agree = true;
@@ -109,7 +109,7 @@ check('integer micro-contracts have no float residue where doubles do', (0.1 + 0
   check('top of book takes the highest YES bid and the highest NO bid', OB.topOfBook(b).bid === 0.42 && OB.topOfBook(b).ask === 0.45);
 }
 
-// --- sequence gaps (one counter per subscription, shared by every market on it) ---------------------
+// Sequence gaps (one counter per subscription, shared by every market on it)
 check('the first message on a subscription is never a gap', OB.isSeqGap(null, 17) === false);
 check('the next integer is not a gap', OB.isSeqGap(41, 42) === false);
 check('a skipped number is a gap', OB.isSeqGap(41, 43) === true);

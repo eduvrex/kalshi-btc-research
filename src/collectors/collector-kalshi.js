@@ -14,7 +14,7 @@ const { preflight } = require('../lib/preflight');
 const OB = require('../lib/orderbook');
 const { installShutdown, nonOverlapping } = require('../lib/lifecycle');
 
-// ---------- state ----------
+// State
 
 const books = new Map(); // ticker -> { yes: Map(price->qty), no: Map(price->qty), seq, dirty, live, lastSnapshotMs }
 const activeTickers = new Set(); // tickers we want subscribed
@@ -37,7 +37,7 @@ const deltaBuf = [];
 const tradeBuf = [];
 const snapBuf = [];
 
-// ---------- book maintenance ----------
+// Book maintenance
 // The pure book logic (price keys, integer micro-contract quantities, snapshot
 // rows, top of book, sequence gaps) lives in src/lib/orderbook.js.
 
@@ -81,7 +81,7 @@ function applyDelta(msg, seq, receivedAt) {
   stats.deltas += 1;
 }
 
-// ---------- websocket ----------
+// Websocket
 
 function send(obj) {
   if (ws && ws.readyState === WebSocket.OPEN) {
@@ -303,7 +303,7 @@ function connect() {
   });
 }
 
-// ---------- market discovery ----------
+// Market discovery
 
 function parseTs(s) {
   return s ? new Date(s) : null;
@@ -395,9 +395,9 @@ async function refreshSettlements() {
   }
 }
 
-// ---------- persistence loops ----------
+// Persistence loops
 
-// ---------- low-latency top-of-book publisher ----------
+// Low-latency top-of-book publisher
 // Every 200ms, compute tops for books whose state changed and pg_notify them.
 // This feeds the live board's SSE stream so position values track the book in
 // ~sub-second time instead of waiting for the 1s snapshot -> poll path.
@@ -460,7 +460,7 @@ const flush = nonOverlapping('flush', async () => {
   );
 });
 
-// ---------- main ----------
+// Main
 
 async function main() {
   // The websocket needs a signed handshake: fail fast, naming the variable, if

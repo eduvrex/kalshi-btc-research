@@ -28,7 +28,7 @@ const {
   buildComposite, spotAt, spotAvg, realizedSigma
 } = require('../lib/windows');
 
-// ---------- spot series for one day (with margins) ----------
+// Spot series for one day (with margins)
 
 // Composite membership must be stable (see buildComposite in src/lib/windows.js):
 // forward-fill each venue up to FF_CAP_S and emit a composite second only when
@@ -54,7 +54,7 @@ async function loadSpotDay(dayStartMs, dayEndMs) {
   return buildComposite(perExch, FF_CAP_S);
 }
 
-// ---------- per-market processing ----------
+// Per-market processing
 
 function num(v) {
   return v === null || v === undefined ? null : Number(v);
@@ -120,7 +120,7 @@ function processMarket(m, composite, candles) {
   return { rows, screen, skipped: null };
 }
 
-// ---------- main ----------
+// Main
 
 async function main() {
   await preflight('build-dataset');

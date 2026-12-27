@@ -32,7 +32,7 @@ const P = require('../lib/paper');
 const { tauEff, sigmaFromTicks } = require('../lib/windows');
 const { installShutdown, nonOverlapping } = require('../lib/lifecycle');
 
-// ---- hypothesis parameters (made-up variables, tune freely) ----
+// Hypothesis parameters (made-up variables, tune freely)
 const BOOK0 = 100;
 const STAKE_FRAC = 0.05;
 const MAX_STAKE = 5;
