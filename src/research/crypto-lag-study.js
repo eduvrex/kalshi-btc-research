@@ -44,7 +44,7 @@ function fmt(v, d = 3) {
   return v === null || v === undefined || Number.isNaN(v) ? '—' : Number(v).toFixed(d);
 }
 
-// ---------- BTC 1s reference path (kraken bars, forward-filled) ----------
+// BTC 1s reference path (kraken bars, forward-filled)
 
 async function loadBtcDay(dayStartMs) {
   const res = await db.pool.query(
@@ -67,7 +67,7 @@ function btcAt(bars, sec) {
   return null;
 }
 
-// ---------- load observations for one series ----------
+// Load observations for one series
 
 async function loadSeries(series) {
   const res = await db.pool.query(

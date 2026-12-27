@@ -11,7 +11,7 @@
 // It simulates 15-minute markets in which every price IS the true probability, so
 // no rule can have an edge before costs. Then it runs the study's own code on them:
 //   1. the average quote over the dip, one unit per market (src/lib/stats.js)
-//   2. the first quote a trader could act on                (src/lib/dip-rule.js)
+//   2. the midpoint at the first dip quote                  (src/lib/dip-rule.js)
 //   3. the next minute's ask plus the exchange's exact fee  (src/lib/dip-rule.js)
 // Test 1 reports a significant edge that cannot exist. Tests 2 and 3 don't.
 //
@@ -129,7 +129,7 @@ function main() {
   row('', 'simulated', 'real');
   row('Resolved YES', percent(sim.won), percent(REAL.won));
   row('Average quote during the dip', cents(sim.averageQuote), cents(REAL.averageQuote));
-  row('First quote you could act on', cents(sim.firstQuote), cents(REAL.firstQuote));
+  row('Midpoint at the first dip quote', cents(sim.firstQuote), cents(REAL.firstQuote));
   row('Next ask plus fee', cents(sim.costAtFill), cents(REAL.costAtFill));
   row('Edge against the average quote (z)', sim.averageZ.toFixed(1), REAL.z.toFixed(1));
 

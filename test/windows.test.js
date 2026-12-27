@@ -8,14 +8,14 @@
 const { check, near, finish } = require('./helpers');
 const W = require('../src/lib/windows');
 
-// --- effective horizon ---------------------------------------------------------
+// Effective horizon
 check('tauEff(900) = 860: a 60s average shortens the variance horizon by 2D/3 = 40s', W.tauEff(900) === 860);
 check('tauEff subtracts 2D/3 for a different averaging window', W.tauEff(900, 30) === 880);
 check('tauEff is floored at 1s at the close', W.tauEff(40) === 1 && W.tauEff(0) === 1);
 check('tauEff is floored at 1s after the close (negative time left)', W.tauEff(-300) === 1);
 check('tauEff is strictly increasing before the floor', W.tauEff(500) > W.tauEff(400));
 
-// --- UTC day buckets and partitions across daylight-saving changes ------------------
+// UTC day buckets and partitions across daylight-saving changes
 // US spring-forward 2026-03-08 07:00Z (02:00 EST -> 03:00 EDT);
 // fall-back 2026-11-01 06:00Z (02:00 EDT -> 01:00 EST).
 const ZONES = ['UTC', 'America/New_York', 'America/Denver', 'Asia/Tokyo', 'Pacific/Auckland'];
@@ -75,7 +75,7 @@ else process.env.TZ = originalTz;
   check('partition range handles a leap day', leap.to === '2028-02-29');
 }
 
-// --- BRTI 60-second average convention: half-open [from, to) -----------------------
+// BRTI 60-second average convention: half-open [from, to)
 {
   const closeSec = 1_800_000_000;
   const comp = new Map();
@@ -114,7 +114,7 @@ else process.env.TZ = originalTz;
   check('window length constant is 15 minutes', W.WINDOW_S === 900 && closeSec - openSec === 900);
 }
 
-// --- spotAt: latest value at or before a second --------------------------------------
+// spotAt: latest value at or before a second
 {
   const comp = new Map([[100, 5], [105, 7]]);
   check('spotAt returns the exact second when present', W.spotAt(comp, 105) === 7);
@@ -123,7 +123,7 @@ else process.env.TZ = originalTz;
   check('spotAt gives up beyond the lookback', W.spotAt(comp, 120, 10) === null && W.spotAt(comp, 115, 10) === 7);
 }
 
-// --- composite across venues ------------------------------------------------------------
+// Composite across venues
 {
   const a = new Map([[0, 100], [1, 100], [2, 100], [3, 100], [4, 100]]);
   const b = new Map([[2, 110], [3, 110], [4, 110]]);
@@ -143,7 +143,7 @@ else process.env.TZ = originalTz;
   check('empty input gives an empty composite', W.buildComposite(new Map()).size === 0);
 }
 
-// --- realized sigma ----------------------------------------------------------------------
+// Realized sigma
 {
   // Alternating +/-r log returns every second: realized per-second sigma = r.
   const r = 0.0001;
@@ -174,7 +174,7 @@ else process.env.TZ = originalTz;
     })());
 }
 
-// --- sigma from irregular ticks (live processes) --------------------------------------------
+// Sigma from irregular ticks (live processes)
 {
   const rows = [];
   let price = 80000;

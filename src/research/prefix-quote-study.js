@@ -145,7 +145,7 @@ async function main() {
   out(`Observations: ${rows.length} (window × minute-mark) with a sane two-sided quote at the mark. Quote-at-mark = candle closing at open+m; fill = next candle's open; exact taker fees; one trade max per window. Path state from path-analysis.js (Kraken 1s, strike-anchored, no look-ahead).`);
   out();
 
-  // ---- A. Conditional calibration by path state ----
+  // A. Conditional calibration by path state
   out('## A. What the market quoted vs what realized, by path state');
   out();
   out('One row per (minute mark × time-above bucket): mean quoted mid at that moment vs realized YES frequency. Gap = realized − quoted; positive means YES was quoted too cheap in that state.');
@@ -168,7 +168,7 @@ async function main() {
   }
   out();
 
-  // ---- B. Train/test disagreement backtest ----
+  // B. Train/test disagreement backtest
   const days = [...new Set(rows.map((r) => r.day))].sort();
   const cutDay = days[Math.floor(days.length * TRAIN_FRAC)];
   const train = rows.filter((r) => r.day < cutDay);

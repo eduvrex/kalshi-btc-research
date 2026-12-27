@@ -11,7 +11,7 @@ function check(name, ok, detail) {
   if (!ok) fail += 1;
 }
 
-// --- Kalshi taker fee vs the official published fee-schedule table -----------
+// Kalshi taker fee vs the official published fee-schedule table
 // Source: https://kalshi.com/docs/kalshi-fee-schedule.pdf, effective 2026-02-05.
 // Columns are "fee for 100 contracts" at each contract price.
 const OFFICIAL_FEE_TABLE = [
@@ -32,7 +32,7 @@ for (const [p, per100] of OFFICIAL_FEE_TABLE) {
 check(`fee matches all ${OFFICIAL_FEE_TABLE.length} rows of the official Kalshi fee table`, feeOk);
 check('fee is zero at the degenerate endpoints', C.feePerContract(0) === 0 && C.feePerContract(1) === 0);
 
-// --- Inverse normal CDF against known critical values ------------------------
+// Inverse normal CDF against known critical values
 const NORM_CASES = [
   [0.975, 1.959964], [0.995, 2.575829], [0.99875, 3.023341],
   [0.999875, 3.662260], [0.5, 0], [0.025, -1.959964]
@@ -95,20 +95,20 @@ check('bonferroniZ(1) = 1.96', Math.abs(C.bonferroniZ(1) - 1.959964) < 1e-4, C.b
 check('bonferroniZ(100) = 3.4808', Math.abs(C.bonferroniZ(100) - 3.480756) < 1e-4, C.bonferroniZ(100).toFixed(4));
 check('bonferroniZ is monotone in the number of tests', C.bonferroniZ(200) > C.bonferroniZ(100));
 
-// --- Wilson score interval --------------------------------------------------
+// Wilson score interval
 const [lo, hi] = C.wilson(5, 100);
 check('Wilson CI for 5/100 is approx [0.0216, 0.1113]',
   Math.abs(lo - 0.0216) < 2e-3 && Math.abs(hi - 0.1113) < 2e-3,
   `[${lo.toFixed(4)}, ${hi.toFixed(4)}]`);
 check('Wilson CI brackets the point estimate', lo < 0.05 && hi > 0.05);
 
-// --- Bucket boundaries ------------------------------------------------------
+// Bucket boundaries
 check('price 0.10 lands in [0.10,0.15)', C.bucketIndex(C.PRICE_BUCKETS, 0.10) === 2);
 check('price 0.0999 lands in [0.05,0.10)', C.bucketIndex(C.PRICE_BUCKETS, 0.0999) === 1);
 check('price 1.00 lands in the final bucket', C.bucketIndex(C.PRICE_BUCKETS, 1.0) === C.PRICE_BUCKETS.length - 1);
 check('tau 2.0 minutes lands in [2,5)', C.bucketIndex(C.TAU_BUCKETS, 2.0) === 1);
 
-// --- End-to-end calibration behaviour on synthetic data ---------------------
+// End-to-end calibration behaviour on synthetic data
 let seed = 7;
 function rnd() {
   seed = (seed * 1103515245 + 12345) % 2147483648;

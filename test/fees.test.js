@@ -16,7 +16,7 @@ const TABLE = [
   [0.99, 0.07]
 ];
 
-// --- whole-order fee against the published table -----------------------------
+// Whole-order fee against the published table
 let tableOk = true;
 for (const [p, fee] of TABLE) {
   if (!near(orderFee(p, 100), fee, 1e-9)) {
@@ -35,7 +35,7 @@ for (const p of [0.10, 0.20, 0.40]) {
     `naive ${naive}, fee ${orderFee(p, 100)}`);
 }
 
-// --- per-order rounding: a small order pays the 1-cent minimum -----------------
+// Per-order rounding: a small order pays the 1-cent minimum
 check('a 1-lot at 50c pays 2c (1.75c rounded up)', near(orderFee(0.5, 1), 0.02));
 check('a 1-lot at 10c pays the 1c minimum (0.63c rounded up)', near(orderFee(0.1, 1), 0.01));
 check('a 1-lot at 1c still pays the 1c minimum', near(orderFee(0.01, 1), 0.01));
@@ -58,7 +58,7 @@ check('fee is monotone non-decreasing in order size',
     return true;
   })());
 
-// --- shape of the schedule ------------------------------------------------------
+// Shape of the schedule
 let symmetric = true;
 for (let c = 1; c <= 99; c++) {
   const p = c / 100;
@@ -71,7 +71,7 @@ check('fee is zero outside (0, 1) and for bad input',
 check('fee is zero for a non-positive or non-numeric size',
   [0, -5, NaN, undefined].every((n) => orderFee(0.5, n) === 0));
 
-// --- amortised per-contract fee ---------------------------------------------------
+// Amortised per-contract fee
 check('feePerContract defaults to a 100-contract order', feePerContract(0.5) === feePerContract(0.5, 100));
 check('feePerContract(0.5) = $0.0175 per contract', near(feePerContract(0.5), 0.0175));
 check('feePerContract(p, n) == orderFee(p, n) / n',
@@ -81,7 +81,7 @@ check('1-lot amortised fee at 50c is 2c per contract', near(feePerContract(0.5, 
 // calibration.js re-exports the same function (studies and the old tests import it there)
 check('calibration.feePerContract is the shared implementation', C.feePerContract === feePerContract);
 
-// --- fill math: cost of taking each side of a YES-denominated quote ----------------
+// Fill math: cost of taking each side of a YES-denominated quote
 // YES buys lift the ask; NO buys lift the NO ask, which is 1 - YES bid.
 const bid = 0.42;
 const ask = 0.45;

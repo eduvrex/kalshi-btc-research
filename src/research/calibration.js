@@ -110,7 +110,7 @@ function accumulate(acc, r) {
   return 'used';
 }
 
-// ---------- report sections ----------
+// Report sections
 
 function calibrationTable(series, cells, critZ) {
   out(`### ${series}`);
@@ -239,7 +239,7 @@ async function staleSettlementScan(seriesList) {
   }
 }
 
-// ---------- main ----------
+// Main
 
 async function main() {
   await preflight('calibration');

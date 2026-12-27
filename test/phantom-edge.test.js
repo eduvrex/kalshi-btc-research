@@ -14,7 +14,7 @@ const loaded = Object.keys(require.cache);
 check('the demo loads without any installed package', !loaded.some((f) => f.includes(`${path.sep}node_modules${path.sep}`)));
 check('the demo loads no database or network module', !loaded.some((f) => /[\\/](db|kalshi-rest|kalshi-auth|config)\.js$/.test(f)));
 
-// --- the simulated market is fair ---------------------------------------------------------------
+// The simulated market is fair
 {
   const random = P.makeRandom(11);
   const bins = Array.from({ length: 10 }, () => ({ n: 0, quoted: 0, yes: 0 }));
@@ -42,7 +42,7 @@ check('the demo loads no database or network module', !loaded.some((f) => /[\\/]
   check('candles have valid quotes, one outcome, and open at the previous close', ok);
 }
 
-// --- what each test says about it -----------------------------------------------------------------
+// What each test says about it
 {
   const run = P.runExperiment(30000, P.makeRandom(5));
   check('the average quote sits more than a point below the win rate', run.average.gap > 0.01, `gap ${(run.average.gap * 100).toFixed(2)} points`);
@@ -61,7 +61,7 @@ check('the demo loads no database or network module', !loaded.some((f) => /[\\/]
     Math.min(...sim.runs.map((r) => r.average.z)) < P.REAL.z && Math.max(...sim.runs.map((r) => r.average.z)) > P.REAL.z);
 }
 
-// --- repeatable, and faithful to the published reports --------------------------------------------
+// Repeatable, and faithful to the published reports
 {
   const a = P.runExperiment(500, P.makeRandom(9));
   const b = P.runExperiment(500, P.makeRandom(9));
@@ -81,7 +81,7 @@ check('the demo loads no database or network module', !loaded.some((f) => /[\\/]
     R.costAtFill === Number(filled[3]) && R.firstQuote === Number(mid[3]) && near(R.won * 100, Number(mid[4]), 1e-9));
 }
 
-// --- command line -----------------------------------------------------------------------------------
+// Command line
 {
   const script = path.join(__dirname, '..', 'src', 'research', 'phantom-edge.js');
   const text = execFileSync(process.execPath, [script, '300', '5', '2'], { encoding: 'utf8' });

@@ -50,7 +50,7 @@ async function fetchJson(url, headers, maxRetries = 8) {
   }
 }
 
-// ---------- bar accumulation ----------
+// Bar accumulation
 
 function makeBarMap() {
   return new Map(); // epochSec -> bar
@@ -128,7 +128,7 @@ async function loadState(exchange) {
   return res.rows[0] || null;
 }
 
-// ---------- coinbase: backwards via trade-id pagination ----------
+// Coinbase: backwards via trade-id pagination
 
 async function downloadCoinbase() {
   const state = await loadState('coinbase');
@@ -192,7 +192,7 @@ async function downloadCoinbase() {
   log.info(`coinbase: ${backfillDone ? 'top-up' : 'backfill'} done, ${pages} pages, newest ${newestMs ? new Date(newestMs).toISOString() : 'n/a'}`);
 }
 
-// ---------- kraken: forward via since-cursor ----------
+// Kraken: forward via since-cursor
 
 async function downloadKraken() {
   const state = await loadState('kraken');
@@ -250,7 +250,7 @@ function alignedSince(bars, fallback) {
   return String(BigInt(Math.min(...pending)) * 1000000000n - 1n);
 }
 
-// ---------- main ----------
+// Main
 
 async function main() {
   await preflight('download-spot-history');

@@ -7,7 +7,7 @@ const { check, near, makeRng, finish } = require('./helpers');
 const C = require('../src/research/calibration');
 const M = require('../src/lib/metrics');
 
-// --- bucket tables are well formed ------------------------------------------------
+// Bucket tables are well formed
 function contiguous(buckets) {
   for (let i = 1; i < buckets.length; i++) if (buckets[i][0] !== buckets[i - 1][1]) return false;
   return true;
@@ -17,7 +17,7 @@ check('price buckets are contiguous and span [0, 1]',
 check('tau buckets are contiguous and span [0, 16] minutes',
   contiguous(C.TAU_BUCKETS) && C.TAU_BUCKETS[0][0] === 0 && C.TAU_BUCKETS[C.TAU_BUCKETS.length - 1][1] === 16);
 
-// --- bucket assignment at every boundary ----------------------------------------------
+// Bucket assignment at every boundary
 {
   let lowerEdgesOk = true;
   let belowEdgesOk = true;
@@ -41,7 +41,7 @@ check('minutes-left 0 and 16 are both bucketed; 16.01 is not',
 check('tau boundaries: 5.0 min is in [5,10), 4.999 in [2,5)',
   C.bucketIndex(C.TAU_BUCKETS, 5) === 2 && C.bucketIndex(C.TAU_BUCKETS, 4.999) === 1);
 
-// --- the per-candle accumulator ----------------------------------------------------------
+// The per-candle accumulator
 function candle(over) {
   return Object.assign({ series_ticker: 'S1', secs_left: 200, hour_utc: 14, bid: 0.40, ask: 0.44, y: 1 }, over);
 }
@@ -96,7 +96,7 @@ function candle(over) {
   check('hour panel is kept per (series, hour)', acc.byHour.size === 3);
 }
 
-// --- calibration cells -----------------------------------------------------------------------
+// Calibration cells
 {
   const cell = C.newCell();
   for (let i = 0; i < 400; i++) C.addObs(cell, 0.05, 0.06, 0.04, 0);
@@ -125,7 +125,7 @@ function candle(over) {
   check('calibrated cell: EV buying NO = (1 - realized) - (1 - bid) - fee', near(s.evNo, 0.5 - 0.52 - C.feePerContract(0.52), 1e-12));
 }
 
-// --- Brier, log loss, drawdown, trade stats ---------------------------------------------------------
+// Brier, log loss, drawdown, trade stats
 {
   const rows = [{ y: 1 }, { y: 0 }, { y: 1 }, { y: 0 }];
   check('Brier of a perfect forecast is 0', near(M.brier(rows, (r) => r.y), 0));
@@ -166,7 +166,7 @@ function candle(over) {
     M.tradeStats([3]).tstat === null && M.tradeStats([2, 2, 2]).tstat === null && M.tradeStats([]).tstat === null);
 }
 
-// --- clustering by market ----------------------------------------------------------------------------
+// Clustering by market
 // 400 candles in a market that "stays cheap and dies" must weigh the same as a market with 1 candle.
 {
   const obs = [];
@@ -203,7 +203,7 @@ function candle(over) {
 }
 check('clustering nothing gives nothing', C.clusterByMarket([]).length === 0 && C.clusteredCell([]).n === 0);
 
-// --- normal helpers used by the grid ----------------------------------------------------------------
+// Normal helpers used by the grid
 check('bonferroniZ at the cell count of the real grid exceeds 3', C.bonferroniZ(52) > 3);
 check('normalCdf inverts normInv', [0.01, 0.3, 0.5, 0.9, 0.999].every((p) => near(C.normalCdf(C.normInv(p)), p, 1e-6)));
 check('normInv is NaN outside (0, 1)', Number.isNaN(C.normInv(0)) && Number.isNaN(C.normInv(1)) && Number.isNaN(C.normInv(-1)));

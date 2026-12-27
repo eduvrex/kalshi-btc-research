@@ -46,7 +46,7 @@ function calibrationFigure(points) {
   const y = (v) => top + size - v * size;
   const total = points.reduce((sum, p) => sum + p.n, 0);
   const worst = points.reduce((a, b) => (Math.abs(b.realized - b.quoted) > Math.abs(a.realized - a.quoted) ? b : a));
-  const body = [text(32, 46, 'The prices were honest to within 3 points', { size: 24, fill: INK, weight: 600 })];
+  const body = [text(32, 46, 'In 13 price ranges, the biggest miss was 2.7 points', { size: 24, fill: INK, weight: 600 })];
   for (const v of [0, 0.25, 0.5, 0.75, 1]) {
     body.push(`<path d="M${left} ${y(v)}H${left + size}" stroke="${LINE}"/>`);
     body.push(text(left - 12, y(v) + 5, `${v * 100}%`, { anchor: 'end' }), text(x(v), top + size + 26, `${v * 100}%`, { anchor: 'middle' }));
@@ -72,8 +72,8 @@ function phantomFigure(sim) {
   const width = 960;
   const panelWidth = 400;
   const rows = [
-    ['Average price during the dip', 'averageQuote'],
-    ['First price you could act on', 'firstQuote'],
+    ['Average midpoint during the dip', 'averageQuote'],
+    ['Midpoint at the first dip quote', 'firstQuote'],
     ['Next ask, plus the fee', 'costAtFill']
   ];
   const cents = (v) => `${(v * 100).toFixed(1)}¢`;
@@ -102,7 +102,7 @@ function phantomFigure(sim) {
       body.push(text((onLine ? won + 12 : at).toFixed(1), y + 48, cents(data[key]), { fill: INK, weight: 600, anchor: onLine ? 'start' : 'middle' }));
     });
   }
-  body.push(text(32, 474, 'Against the average, both look underpriced. At a price you could pay, neither is. The gap comes from the averaging,', { size: 16 }));
+  body.push(text(32, 474, 'Against the average, both look underpriced. At the first quote, neither is. Averaging alone can make the gap,', { size: 16 }));
   body.push(text(32, 497, 'because a contract that recovers leaves the sample and one that keeps falling stays in.', { size: 16 }));
   return frame(width, 524, 'Two panels, real and simulated fair markets. In both, the average quote sits below the win rate and the first tradable quote matches it.', body);
 }

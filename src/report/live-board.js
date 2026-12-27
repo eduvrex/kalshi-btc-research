@@ -39,7 +39,7 @@ async function cached(key, ttlMs, fn) {
 
 const { port: PORT, host: HOST } = config.liveBoard;
 
-// ---------- sub-second book stream (collector pg_notify -> SSE) ----------
+// Sub-second book stream (collector pg_notify -> SSE)
 // The collector publishes top-of-book changes on channel 'book_top' straight
 // from its in-memory books (~200ms cadence), bypassing the snapshot->poll
 // path entirely. We relay them to browsers over Server-Sent Events.

@@ -12,9 +12,7 @@ const PA = require('../src/research/path-analysis');
 const CC = require('../src/research/conditional-calibration');
 const { mcFair } = require('../src/research/mc-fair');
 
-// =============================================================================
 // build-dataset: processMarket(market, composite, candles)
-// =============================================================================
 const CLOSE = 1_800_000_000;       // a multiple of 900: a real 15-minute boundary
 const OPEN = CLOSE - 900;
 const iso = (sec) => new Date(sec * 1000).toISOString();
@@ -122,9 +120,7 @@ for (let e = OPEN + 60; e <= CLOSE; e += 60) CANDLES.push(candleEndingAt(e));
     noSigma.rows.length > 0 && noSigma.rows[0][4] === null && noSigma.rows[0][5] === null);
 }
 
-// =============================================================================
 // path-analysis: processWindow(market, bars)
-// =============================================================================
 const PM = { ticker: 'KXPATH-1', close_time: iso(CLOSE), floor_strike: 100, expiration_value: '100.5', result: 'yes' };
 function bars(level) {
   const m = new Map();
@@ -186,9 +182,7 @@ function bars(level) {
     PA.processWindow(PM, bars((s) => (s >= CLOSE ? 9999 : s < OPEN ? 100 : 101))).stats[6] === 900);
 }
 
-// =============================================================================
 // conditional-calibration: freshnessDz, panelOf
-// =============================================================================
 {
   const base = { ts: 1000, tau_s: 600, x: 0.002, sigma: 0.0001, prev_x: 0.001, prev_ts: 880 };
   const expected = 0.001 / (0.0001 * Math.sqrt(600 - 40));
@@ -220,9 +214,7 @@ function bars(level) {
     require('../src/research/calibration').bucketIndex(CC.Z_BUCKETS, 8.5) === -1);
 }
 
-// =============================================================================
 // mc-fair: block-bootstrap Monte Carlo fair value (seeded RNG)
-// =============================================================================
 function gaussianReturns(n, sigma, rnd) {
   const out = [];
   for (let i = 0; i < n; i++) {

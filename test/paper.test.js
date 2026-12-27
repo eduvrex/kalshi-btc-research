@@ -7,7 +7,7 @@
 const { check, near, makeRng, finish } = require('./helpers');
 const P = require('../src/lib/paper');
 
-// --- the legacy expressions, to document why the float guards exist ---------------------------
+// The legacy expressions, to document why the float guards exist
 {
   check('legacy: floor(raw * 100) / 100 drops a cent when blend - edge is a float hair below an exact cent',
     Math.floor((0.58 - 0.03) * 100) / 100 === 0.54 && Math.floor((0.60 - 0.03) * 100) / 100 === 0.56);
@@ -15,7 +15,7 @@ const P = require('../src/lib/paper');
     1 - 0.07 < 0.93 && 0.93 > 1 - 0.07);
 }
 
-// --- maker bid price: floor to the cent, never round up ----------------------------------------
+// Maker bid price: floor to the cent, never round up
 const OPT = { minRaw: 0.05, cap: 0.9 };
 check('0.58 blend with 0.03 edge rests at 0.55 (was 0.54: float noise cost a cent)', P.makerBid(0.58, 0.03, OPT) === 0.55);
 check('0.60 blend with 0.03 edge rests at 0.57 (was 0.56)', P.makerBid(0.60, 0.03, OPT) === 0.57);
@@ -38,7 +38,7 @@ check('a side worth less than the minimum is not quoted at all (no degenerate 1c
 check('the minimum is inclusive and not lost to float error', P.makerBid(0.10, 0.05, OPT) === 0.05 && P.makerBid(0.08, 0.03, OPT) === 0.05);
 check('NaN blend gives no quote', P.makerBid(NaN, 0.03, OPT) === null);
 
-// --- trade-through: a resting bid fills only when a trade prints STRICTLY through it ---------------
+// Trade-through: a resting bid fills only when a trade prints STRICTLY through it
 check('YES bid fills on a trade strictly below it', P.tradedThrough('yes', 0.40, 0.39) === true);
 check('YES bid does not fill on a trade AT its price', P.tradedThrough('yes', 0.40, 0.40) === false);
 check('YES bid does not fill on a trade above it', P.tradedThrough('yes', 0.40, 0.41) === false);
@@ -67,7 +67,7 @@ check('NO bid does not fill below its price', P.tradedThrough('no', 0.35, 0.64) 
 }
 check('tapered ticks (0.1c) are respected', P.tradedThrough('yes', 0.052, 0.051) === true && P.tradedThrough('yes', 0.052, 0.052) === false);
 
-// --- order sizing -----------------------------------------------------------------------------------------
+// Order sizing
 {
   const opt = { stakeFrac: 0.1, maxStake: 4 };
   const r = P.sizeEntry(50, 0.40, 0.02, opt);
@@ -89,11 +89,11 @@ check('tapered ticks (0.1c) are respected', P.tradedThrough('yes', 0.052, 0.051)
   check('maker entries (no fee) size the same way', P.sizeEntry(50, 0.40, 0, opt).contracts === 10);
 }
 
-// --- settlement ----------------------------------------------------------------------------------------------
+// Settlement
 check('a winning position returns 1 per contract minus the cost', near(P.settlePnl('yes', 'yes', 10, 4.2), 5.8) && near(P.settlePnl('no', 'no', 10, 6), 4));
 check('a losing position loses its cost', near(P.settlePnl('yes', 'no', 10, 4.2), -4.2) && near(P.settlePnl('no', 'yes', 10, 6), -6));
 
-// --- drawdown stop -----------------------------------------------------------------------------------------------
+// Drawdown stop
 check('entries are allowed above the floor', P.entriesAllowed(95, { book0: 100, maxDrawdown: 0.3, stopped: false }) === true);
 check('entries stop at or below the drawdown floor', P.entriesAllowed(69.99, { book0: 100, maxDrawdown: 0.3, stopped: false }) === false);
 check('the floor itself is still allowed (>=)', P.entriesAllowed(70, { book0: 100, maxDrawdown: 0.3, stopped: false }) === true);

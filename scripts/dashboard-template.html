@@ -143,7 +143,7 @@ const dayUTC = (iso) => iso.slice(5, 10);
 
 $('asof').textContent = 'as of ' + DATA.generated_at.slice(0, 16).replace('T', ' ') + ' UTC';
 
-// ---- feeds ----
+// Feeds
 const N = DATA.narrative;
 const feedCards = [
   { name: 'Kalshi order books', state: N.kalshi_state, pill: N.kalshi_pill,
@@ -160,7 +160,7 @@ $('feeds').innerHTML = feedCards.map((c) =>
   '<div class="card"><h3>' + c.name + '<span class="pill ' + c.pill + '">' + c.state + '</span></h3><p>' + c.desc + '</p></div>'
 ).join('');
 
-// ---- tiles ----
+// Tiles
 const totalMarkets = DATA.markets.reduce((s, m) => s + m.total, 0);
 const totalTrades = DATA.trades.reduce((s, t) => s + Number(t.n), 0);
 const idxTotal = DATA.index_sources.reduce((s, x) => s + Number(x.n), 0);
@@ -179,7 +179,7 @@ $('tiles').innerHTML = tiles.map(([v, l]) =>
   '<div class="tile"><div class="v mono">' + v + '</div><div class="l">' + l + '</div></div>'
 ).join('');
 
-// ---- continuity strip ----
+// Continuity strip
 const byHour = new Map(DATA.continuity.map((r) => [r.hour.slice(0, 13), r.n]));
 const hours = [];
 const start = new Date(DATA.continuity[0].hour);
@@ -206,7 +206,7 @@ $('xlabels').innerHTML = '<span class="mono">' + dayUTC(hours[0].iso) + ' ' + hh
 $('continuity-table').innerHTML = '<table><tr><th>hour (UTC)</th><th style="text-align:right">ticks</th></tr>' +
   hours.map((h) => '<tr><td class="mono">' + dayUTC(h.iso) + ' ' + hhUTC(h.iso) + '</td><td class="num mono">' + fmt(h.n) + '</td></tr>').join('') + '</table>';
 
-// ---- progress ----
+// Progress
 const B = DATA.backfill;
 const DAY = 86400e3;
 const target0 = Date.now() - 90 * DAY;
@@ -233,19 +233,19 @@ $('progress').innerHTML =
   rangeBar('Coinbase spot 1s bars', cb.first, cb.last, 'walking backwards from now') +
   rangeBar('Kraken spot 1s bars', kr.first, kr.last, 'walking forward from the 90-day cutoff');
 
-// ---- inventory ----
+// Inventory
 const invRows = DATA.markets.map((m) =>
   '<tr><td class="mono">' + m.series_ticker + '</td><td class="num mono">' + fmt(m.total) + '</td><td class="num mono">' + fmt(m.settled) + '</td>' +
   '<td class="mono">' + dayUTC(m.first_close) + ' → ' + dayUTC(m.last_close) + '</td></tr>'
 ).join('');
 $('inventory').innerHTML = '<tr><th>series</th><th style="text-align:right">markets</th><th style="text-align:right">settled</th><th>close-time span</th></tr>' + invRows;
 
-// ---- findings ----
+// Findings
 $('findings').innerHTML = N.findings.map((f) =>
   '<div class="finding ' + f.cls + '"><span class="tag">' + f.tag + '</span>' + f.text + '</div>'
 ).join('');
 
-// ---- events ----
+// Events
 $('events').innerHTML = '<div class="cap" style="font-size:13px;color:var(--muted)">' + N.events_desc + '</div>';
 
 $('foot').innerHTML = N.foot;
