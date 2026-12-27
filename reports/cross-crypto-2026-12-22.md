@@ -3,6 +3,71 @@
 22 December 2026. Tests and rules: [PLAN.md](../src/research/cross-crypto/PLAN.md), committed before the results.
 All estimates: [cross-crypto-results.json](cross-crypto-results.json).
 
+## Correction, 27 December 2026
+
+Added after an outside review, with the results already known. The numbers below this block are the original ones.
+The new analysis was not planned.
+
+**1. "Lone coins flipped 1,279 times" counted more than lone flips.** P2 counts every coin that reverses, also when
+several reverse together. In the 3,247 windows with coins in such a position, 376 had exactly one of them reverse. The
+other 903 reversals happened together with at least one other. In 172 windows one reversed and every other quoted coin
+ended on the quoted side.
+
+To judge those counts, [`lone.js`](../src/research/cross-crypto/lone.js) uses the quoted midpoints as each coin's chance
+of ending on its side. Treating the coins as unrelated expects 780 lone flips. That is the wrong baseline, because these
+coins move together and so reverse alone less often. The fairer one links them through one shared factor (a one-factor
+Gaussian copula), with the correlation (0.75) fitted on November only.
+
+| Exactly one coin reverses | Observed | Expected, linked | Observed / expected (95% interval, resampling days) |
+| --- | --- | --- | --- |
+| All three periods | 376 | 320 | 1.17 (1.06 to 1.29) |
+| November (fitted here) | 172 | 156 | 1.10 (0.95 to 1.26) |
+| December | 137 | 114 | 1.20 (0.98 to 1.43) |
+| 23 Oct to 1 Nov | 67 | 50 | 1.34 (1.10 to 1.60) |
+| After hours | 297 | 246 | 1.21 (1.07 to 1.34) |
+| Business hours | 79 | 74 | 1.07 (0.83 to 1.34) |
+| The reversing coin was thinly traded | 81 | 73 | 1.11 (0.94 to 1.27) |
+| All periods, every other quoted coin also as quoted | 172 | 149 | 1.16 (0.97 to 1.34) |
+
+So there were more lone flips than this baseline expects. **The verdict "Not found" for "one coin gets flipped at the
+end" should read "Unclear".** The excess is not firm:
+
+- It depends on the correlation. At 0.65 the ratio is 1.01 (0.91 to 1.11), at 0.70 it is 1.08 (0.98 to 1.19), at 0.80 it
+  is 1.28. Fitted on December itself the correlation is 0.675 and December's ratio is 1.07 (0.87 to 1.28). The intervals
+  above treat the correlation as known.
+- The baseline does not fit everything. Windows with 0, 1, 2 and 3 or more reversals: observed 2,585, 376, 128, 158;
+  linked 2,634, 320, 131, 161.
+- Giving each coin its own link to the shared factor does not remove it (1.17). Other shapes of dependence, or a
+  correlation that changes during the day, were not tried.
+- A lone flip is not proof that anyone pushed. News about one coin, or a quote that was slightly wrong, gives the same
+  result. The two tests aimed at pushes (fading moves, finishing just across the line) found no sign of one.
+- After hours minus business hours is 0.14 in the ratio (95% interval -0.18 to +0.44), so the two are not shown to differ.
+  Thinly traded coins were not compared with the others.
+
+**2. "Pushes in roughly 1 of every 200 set-ups or more" is withdrawn.** In a check of the lone-flip count, outcomes are
+simulated from the linked baseline on the real quotes, and in a share of set-up windows one coin picked at random is made
+to reverse while the quotes stay put. The count's interval ended above 1 in 13% of 200 runs when 0.5% of windows were
+pushed, 34% at 1%, 73% at 2% and 92% at 2.5% (3% with nothing pushed). This holds only for that kind of push, and only if
+the baseline and its correlation are right.
+
+**3. The straggler test's "fresh data" overlapped dates already used.** 1 September to 1 November includes the dates of
+the third period of the six planned tests. From 24 October, where those tests had quotes, 403 of the 2,022 observations
+overlap. Without them the gap is -1.5 points (-4.4 to +1.6) on 1,619 observations. Leaving out 23 October as well, which
+the planned tests counted in their dates but had no quotes for, gives -2.3 (-4.8 to +0.4) on 1,575. It was a separate
+evaluation with overlapping dates. It remains "not confirmed".
+
+**4. The plan said the Coinbase filter "cannot tilt the result". That is too strong.** The filter uses only earlier
+prices, but it decides which windows are in the sample. In November and December, where every window has quotes, the gap is
+-2.4 points on all 2,382 observations, -1.9 (-5.3 to +1.4) on the 1,573 the filter would keep and -3.4 (-7.6 to +0.7) on
+the 809 it would drop. The September and October sample is also a mix: filtered windows to 23 October, every window after.
+
+**5. 16,495 windows, and 16,478 with all nine.** 16,495 windows have at least one settlement; the average correlation
+uses every pair available in them. The 33.8% is of the 16,478 that have all nine (5,575 of them).
+
+"Lone flip" in the trading-volume sentence below means any reversing coin, alone or not.
+
+Run `node src/research/cross-crypto/lone.js` for the numbers in points 1 and 2.
+
 ## The thesis
 
 1. The yes/no outcomes of Kalshi's 15-minute crypto markets move together, and sometimes one coin is pushed in the last

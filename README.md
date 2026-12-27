@@ -41,18 +41,24 @@ settled, push one thinly traded coin across the line in the last minutes, and co
 So I wrote down the tests and what would prove me wrong, [committed them](src/research/cross-crypto/PLAN.md), and only then
 looked at the results.
 
-![Estimates for the lone-flip and fading tests sit on the fair line in every period and group](docs/cross-crypto.svg)
+![Estimates for the flip and fading tests sit on the fair line in every period and group](docs/cross-crypto.svg)
 
 - **The coins are linked.** That held in every period, and it isn't only Bitcoin leading the rest.
-- **I found no sign that anyone flips them.** Lone coins flipped 1,279 times when their prices implied 1,249, and late moves
-  did not fade the way a push would. Pushes in more than about 1 in 200 of these cases would have shown up.
+- **Whether someone flips them is unclear.** Coins quoted with the group reversed 1,279 times when their prices implied
+  1,249, but most of those reversed together. Exactly one reversed in 376 windows. A baseline that lets the coins move
+  together, with its correlation fitted on November, expects 320 (ratio 1.17, 95% interval 1.06 to 1.29). The ratio
+  falls to 1.08 (0.98 to 1.19) if the correlation is 0.70 instead of 0.75. A lone reversal is also not proof of a push,
+  and late moves did not fade the way a push would. This count was added on 27 December, after the results were known.
 - **After hours is thinner, but not less predictable.** Each dollar goes with a bigger move because less money trades then.
   Kalshi's prices stayed as accurate as during the day.
 - **One lead is still open.** When most coins agree and one is undecided, people may overpay for it to join them. The gap was
-  about 2 points twice, but the test on fresh data could not rule out chance, so I don't count it.
+  about 2 points twice, but the separate test could not rule out chance, so I don't count it. That test's dates overlap
+  an earlier period; without the overlap the gap is 1.5 points (95% interval -4.4 to +1.6).
 
-The [full report](reports/cross-crypto-2026-12-22.md) covers what these tests can't see: rare or careful manipulation, and
-who was trading. The method is checked on simulated markets, where it has to clear fair ones and catch planted pushes.
+The [full report](reports/cross-crypto-2026-12-22.md) starts with a
+[correction dated 27 December](reports/cross-crypto-2026-12-22.md#correction-27-december-2026) and covers what these
+tests can't see, including who was trading. The planted checks on simulated markets only show that the tests catch the
+kind of push that was simulated.
 
 ## What's here
 
@@ -72,6 +78,7 @@ At **1-minute granularity**, every hypothesis tested came back efficient once it
 | --- | --- | --- | --- |
 | Calibration grid | Do contracts quoted at X% resolve YES X% of the time (by series, price bucket, time-to-expiry, hour)? | Commodity tail claim flat per market. The grid's two Bonferroni-flagged favorite-side cells vanish once clustered by market. One BTC cell (+4.7z clustered) went on to the dip backtest | [calibration](reports/calibration-2026-08-28.md), [clustered addendum](reports/calibration-addendum-clustered-2026-08-28.md) |
 | Dip backtest | Does a +4.7z clustered calibration gap on cheap BTC contracts survive real fills? | No. At the first tradeable touch the market is priced correctly; the gap only existed against an *average* quote | [dip-backtest](reports/dip-backtest-2026-08-28.md), [lesson](lessons/average-quote-conditioning-artifact.md), `npm run demo` |
+| Rerun on later data (27 December) | Does the averaging gap show up in BTC windows from 24 October to 21 December? | Yes against the average quote (+2.3 points), no at the first quote (+0.4). Not planned before other results from these dates had been seen | [replication](reports/replication-2026-12-27.md) |
 | Conditional calibration | When the index proxy is above the strike but the book is below 50¢, who is right? | The book. In every credible z-bucket, realized outcomes track the quoted mid, not the index model | [conditional-calibration](reports/conditional-calibration-2026-08-29.md) |
 | Fair-value model + backtest | Does a logistic fair-value model on normalized distance-to-strike beat the market out of sample? | No. Market mid has lower Brier score (0.1631 vs 0.1663); the threshold sweep is flat after fees | [backtest-v0](reports/backtest-v0-2026-08-29.md) |
 | Path analysis + prefix-quote study | Does the market misprice "path states" (time spent above the strike, hover distance)? | No. Quoted ≈ realized in all 20 cells; trading an empirical lookup against the quote loses about 10% on risk out of sample | [path-analysis](reports/path-analysis-2026-08-28.md), [prefix-quote](reports/prefix-quote-study-2026-08-28.md) |
@@ -222,7 +229,7 @@ node test/run.js fees    # only test files whose name contains "fees"
 npm run check            # node --check on every JavaScript file (what CI also runs)
 ```
 
-[`test/run.js`](test/run.js) runs every `test/*.test.js` in its own process: **689 checks in 17 files**, a few seconds, with no database, network or credentials (synthetic data and fake query functions only). CI runs the same thing on every push and pull request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml): Node 20, `npm ci`, `node --check` on every JavaScript file, `npm test`).
+[`test/run.js`](test/run.js) runs every `test/*.test.js` in its own process: **714 checks in 19 files**, a few seconds, with no database, network or credentials (synthetic data and fake query functions only). CI runs the same thing on every push and pull request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml): Node 20, `npm ci`, `node --check` on every JavaScript file, `npm test`).
 
 | Test file | What it pins down |
 | --- | --- |
@@ -233,6 +240,8 @@ npm run check            # node --check on every JavaScript file (what CI also r
 | `backtest.test.js` | Look-ahead-free fills: decide at minute *t*, fill at the next minute's opening quote with the exact fee, one trade per market, outcomes and later rows never influence a decision; day split; logistic fit; dip, prefix-quote and lead-lag rules |
 | `phantom-edge.test.js` | The demo's simulated prices are fair in every price range, the average-quote test finds an edge in them anyway, the tradable tests don't, and the "real" column matches the published reports |
 | `cross-crypto.test.js` | The nine-coin study on simulated markets: fair ones come out clean, planted pushes are caught, settings fitted on one period are reused unchanged on the others |
+| `lone.test.js` | Strict lone flips against reversals that happen together, the linked and independent baselines, the planted check |
+| `replicate.test.js` | The rerun on later data: both cost stand-ins, all 52 calibration cells, the averaging gap on fair simulated markets |
 | `dataset.test.js` | Model rows (quote at *t*, fill quote from the next candle), settlement screens, path statistics and prefix rows, freshness rules, Monte Carlo fair value vs the analytic one |
 | `config.test.js`, `env.test.js`, `startup.test.js` | Environment parsing and validation, agreement with `.env.example`, key-file checks, and that every entry point refuses to start on a missing setting without connecting to anything |
 | `db.test.js` | Insert chunking under the 65535-parameter limit, which database failures are retried, re-queueing unwritten rows, market-row mapping, partitions, backoff |
