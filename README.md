@@ -1,22 +1,36 @@
 # Did the odds match the outcomes?
 
-Kalshi runs markets on whether Bitcoin will finish the next 15 minutes higher than it started. A contract priced at 30¢ says there is a 30% chance. This project collected the prices and the results, and checked.
+Kalshi runs markets on whether Bitcoin will finish the next 15 minutes higher than it started. A contract priced at 30¢ says there is a 30% chance. This project compares those prices with what happened.
 
-**They matched to within 3 percentage points.** And the one gap that looked like free money turned out to be a mistake in how it was measured.
+**Across 13 price ranges, the biggest gap between the price and how often it came true was 2.7 points.** One pattern looked like free money. It came from how the price was averaged.
 
 ![Quoted price against how often it came true, for 13 price ranges. Every dot is within 3 points of the diagonal.](docs/calibration.svg)
 
+That is an average over the whole 15 minutes. Split the same quotes by time left as well and the misses get bigger: 6 of 43 cells are off by more than 3 points. The worst is 8.8 points, in a cell of only 110 quotes. Nine cells with fewer than 100 quotes were left out of the table, so the 86,511 quotes are the ones in the cells shown.
+
+## Who did what
+
+I made this with Claude, an AI assistant. The questions started with me: I thought I'd seen three patterns in these markets, [listed below](#where-the-questions-came-from). Claude wrote most of the code, ran the tests and drafted most of this page. The commits say so too.
+
 ## The gap that was never there
 
-Contracts that dipped to 15¢ or less near the end were quoted at 4.8¢ on average and won 6.7% of the time. That is 4.7 standard errors from fair, with each market counted once. It looked like an edge.
+Contracts that dipped to 15¢ or less near the end had an average midpoint of 4.8¢ and won 6.7% of the time. That is 4.7 standard errors from fair, with each market counted once. It looked like an edge.
 
-Then I tested buying it. At the first price a trader could act on, those contracts cost 6.8¢, which is what they were worth. With the spread and the exchange's fee, buying them lost 10% of the money put at risk.
+The midpoint is halfway between the best offer to buy and the best offer to sell. Nobody can count on buying there. So the next step was to ask what a buyer would have paid:
 
-To see where the gap came from, I simulated markets where every price is exactly right, so no edge can exist, and ran the same test on them. **It "found" the same edge in 96% of the simulated datasets.**
+| Price used | Cost | Won |
+| --- | --- | --- |
+| Average midpoint during the dip | 4.8¢ | 6.7% |
+| Midpoint at the first quote in the dip | 6.8¢ | 6.7% |
+| The next minute's asking price, plus the fee | 7.4¢ | 6.7% |
 
-![Real and simulated fair markets side by side. In both, the average quote sits below the win rate and the first tradable quote matches it.](docs/phantom-edge.svg)
+At the first quote the contracts were fairly priced. Buying them at the asking price lost 10% of the money put at risk. That assumes an order of 100 contracts, which sets how the fee rounds, and assumes 100 were for sale at that price. The data has no order depth, so a real order could have done worse.
 
-The cause is the averaging. A contract that recovers leaves the cheap sample, and one that keeps falling stays in it, so the average is lower than any price a trader was first offered. The rule I took from it: a pattern counts only once it is restated as a price someone could have paid.
+To see where the gap came from, the same test was run on simulated markets where every price is exactly right, so no edge can exist. **It "found" the same edge in 96% of the simulated datasets.**
+
+![Real and simulated fair markets side by side. In both, the average midpoint sits below the win rate and the midpoint at the first quote matches it.](docs/phantom-edge.svg)
+
+The cause is the averaging. A contract that recovers leaves the cheap sample, and one that keeps falling stays in it, so the average is lower than the price at the start of the dip. The simulation shows that this alone can make a gap this size. It can't show that nothing else played a part in the real markets.
 
 ### Try it yourself
 
@@ -28,7 +42,7 @@ cd kalshi-btc-research
 npm run demo
 ```
 
-It takes a few seconds and prints the simulated and real numbers next to each other. The simulation ([`src/research/phantom-edge.js`](src/research/phantom-edge.js)) runs the same trading rule and statistics as the study, not a copy of them.
+It takes a few seconds and prints the simulated and real numbers next to each other. The simulation runs fresh each time. The real numbers are typed in from the [published reports](reports/), and a test checks that they match. The simulation ([`src/research/phantom-edge.js`](src/research/phantom-edge.js)) runs the same trading rule and statistics as the study, not a copy of them.
 
 > **Research and paper trading only. Not financial advice.** Nothing in this repository places, modifies, or cancels real orders. There is no order-placement code. The "paper desk" simulates fills against captured market data.
 
@@ -40,7 +54,7 @@ A data-collection and research system for [Kalshi](https://kalshi.com)'s 15-minu
 
 Kalshi's `KXBTC15M` contracts ask "will BTC be higher at the end of this 15-minute window than at the start?" They settle on the CF Benchmarks Real-Time Index (BRTI): the 60-second average before close compared with the 60-second average before open. Short horizons, thin books at quiet hours, and a settlement index built from a handful of spot exchanges make these markets a natural place to look for mispricing. They also make it easy to fool yourself with patterns that don't survive realistic fills and fees.
 
-The project treats "the market misprices X" as a hypothesis to falsify. Every candidate effect has to survive four steps: calibration against realized outcomes, clustering by market, a look-ahead-free fill-level backtest with Kalshi's exact fee schedule, and out-of-sample evaluation. A clean negative result counts as a finding.
+A pattern was checked four ways before it counted: against what happened, with each market counted once, with a simulated purchase at the next minute's asking price plus the fee, and, for the fair-value model, on later dates the model had not seen.
 
 ## Where the questions came from
 
@@ -59,7 +73,7 @@ At **1-minute granularity**, every hypothesis tested came back efficient once it
 | Study | Question | Result | Report |
 | --- | --- | --- | --- |
 | Calibration grid | Do contracts quoted at X% resolve YES X% of the time (by series, price bucket, time-to-expiry, hour)? | Commodity tail claim flat per market. The grid's two Bonferroni-flagged favorite-side cells vanish once clustered by market. One BTC cell (+4.7z clustered) went on to the dip backtest | [calibration](reports/calibration-2026-08-28.md), [clustered addendum](reports/calibration-addendum-clustered-2026-08-28.md) |
-| Dip backtest | Does a +4.7z clustered calibration gap on cheap BTC contracts survive real fills? | No. At the first tradeable touch the market is priced correctly; the gap only existed against an *average* quote | [dip-backtest](reports/dip-backtest-2026-08-28.md), [lesson](lessons/average-quote-conditioning-artifact.md), `npm run demo` |
+| Dip backtest | Does a +4.7z clustered calibration gap on cheap BTC contracts survive simulated fills? | No. At the first quote in the dip the midpoint is fair, and the next ask plus the fee loses money; the gap only existed against an *average* quote | [dip-backtest](reports/dip-backtest-2026-08-28.md), [lesson](lessons/average-quote-conditioning-artifact.md), `npm run demo` |
 | Conditional calibration | When the index proxy is above the strike but the book is below 50¢, who is right? | The book. In every credible z-bucket, realized outcomes track the quoted mid, not the index model | [conditional-calibration](reports/conditional-calibration-2026-08-29.md) |
 | Fair-value model + backtest | Does a logistic fair-value model on normalized distance-to-strike beat the market out of sample? | No. Market mid has lower Brier score (0.1631 vs 0.1663); the threshold sweep is flat after fees | [backtest-v0](reports/backtest-v0-2026-08-29.md) |
 | Path analysis + prefix-quote study | Does the market misprice "path states" (time spent above the strike, hover distance)? | No. Quoted ≈ realized in all 20 cells; trading an empirical lookup against the quote loses about 10% on risk out of sample | [path-analysis](reports/path-analysis-2026-08-28.md), [prefix-quote](reports/prefix-quote-study-2026-08-28.md) |
@@ -219,7 +233,7 @@ npm run check            # node --check on every JavaScript file (what CI also r
 | `windows.test.js` | The 60-second settlement average over `[close-60s, close)`, 15-minute windows, effective horizon, composite and realized sigma, UTC day keys and daily partitions under US daylight-saving changes (run under five host time zones) |
 | `calibration.test.js` | Price/time bucket boundaries, the per-candle accumulator, Wilson/z cells, Brier, log loss, drawdown and t-stats, clustering by market |
 | `backtest.test.js` | Look-ahead-free fills: decide at minute *t*, fill at the next minute's opening quote with the exact fee, one trade per market, outcomes and later rows never influence a decision; day split; logistic fit; dip, prefix-quote and lead-lag rules |
-| `phantom-edge.test.js` | The demo's simulated prices are fair in every price range, the average-quote test finds an edge in them anyway, the tradable tests don't, and the "real" column matches the published reports |
+| `phantom-edge.test.js` | The demo's simulated prices are fair in every price range, the average-quote test finds an edge in them anyway, the first-quote and purchase tests don't, and the "real" column matches the published reports |
 | `dataset.test.js` | Model rows (quote at *t*, fill quote from the next candle), settlement screens, path statistics and prefix rows, freshness rules, Monte Carlo fair value vs the analytic one |
 | `config.test.js`, `env.test.js`, `startup.test.js` | Environment parsing and validation, agreement with `.env.example`, key-file checks, and that every entry point refuses to start on a missing setting without connecting to anything |
 | `db.test.js` | Insert chunking under the 65535-parameter limit, which database failures are retried, re-queueing unwritten rows, market-row mapping, partitions, backoff |
@@ -274,6 +288,7 @@ The live board serves on `http://127.0.0.1:8791` by default (`LIVE_BOARD_HOST` /
 
 ### Known limitations
 
+- **The original quotes are gone.** The database behind the August reports was deleted in September 2026 to free disk space, so those tables can't be rebuilt number for number. The pipeline still runs on fresh data from Kalshi's public endpoints.
 - **Up to one second of look-ahead in the spot input.** One-second bars are stamped with the start of their second, and `build-dataset.js` and `crypto-lag-study.js` read the bar stamped at the decision time, so it can include trades up to 0.999 s later. Fills are not affected: they always use the next minute's quote. A leak like this could only flatter a strategy, and the studies found no edge even with it.
 - **A 14¢/16¢ quote falls outside the "mid ≤ 15¢" panels.** Its floating-point mid is 0.15000000000000002, so `dip-backtest.js` and the reversal panel in `calibration.js` leave it out. The published reports were produced with this behaviour.
 
